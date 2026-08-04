@@ -85,6 +85,21 @@ public class NotificationService {
     }
 
     /**
+     * Broadcast a notification to all SaaS Super Admins via the global admin-notifications channel.
+     */
+    public void sendToSuperAdmins(String type, String referenceId, String message) {
+        log.info("Broadcasting notification to all SUPER_ADMIN users. Type: {}, Ref: {}", type, referenceId);
+        Map<String, Object> payload = Map.of(
+                "id", java.util.UUID.randomUUID().toString(),
+                "type", type,
+                "appointmentId", referenceId,
+                "message", message,
+                "timestamp", System.currentTimeMillis()
+        );
+        messagingTemplate.convertAndSend("/topic/admin-notifications", payload);
+    }
+
+    /**
      * Notify a specific customer by email.
      */
     public void sendToCustomer(String customerEmail, String type, String appointmentId, String message) {
