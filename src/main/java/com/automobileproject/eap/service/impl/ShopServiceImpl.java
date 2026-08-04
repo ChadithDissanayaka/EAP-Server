@@ -247,4 +247,28 @@ public class ShopServiceImpl implements ShopService {
         log.info("Shop portal slug updated to '{}': {}", slug, shop.getName());
         return shopMapper.toResponseDTO(saved);
     }
+
+    @Override
+    @Transactional
+    public ShopResponseDTO updateShopProfile(UUID shopId, com.automobileproject.eap.dto.request.UpdateShopProfileRequestDTO dto) {
+        Shop shop = shopRepo.findById(shopId)
+                .orElseThrow(() -> new EntryNotFoundException("Shop not found with ID: " + shopId));
+
+        if (dto.getName() != null && !dto.getName().isBlank()) {
+            shop.setName(dto.getName().trim());
+        }
+        shop.setDescription(dto.getDescription() != null ? dto.getDescription().trim() : null);
+        shop.setAddress(dto.getAddress() != null ? dto.getAddress().trim() : null);
+        shop.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
+        shop.setEmail(dto.getEmail() != null ? dto.getEmail().trim() : null);
+        shop.setLogoUrl(dto.getLogoUrl() != null ? dto.getLogoUrl().trim() : null);
+        shop.setBannerUrl(dto.getBannerUrl() != null ? dto.getBannerUrl().trim() : null);
+        if (dto.getPrimaryColor() != null && !dto.getPrimaryColor().isBlank()) {
+            shop.setPrimaryColor(dto.getPrimaryColor().trim());
+        }
+
+        Shop saved = shopRepo.save(shop);
+        log.info("Shop profile updated successfully for shop ID {}", shopId);
+        return shopMapper.toResponseDTO(saved);
+    }
 }
