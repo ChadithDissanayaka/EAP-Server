@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -111,13 +112,16 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
 
     @Override
     public List<AppointmentSlotResponseDTO> getAvailableSlotsByPeriod(LocalDate date, SESSION_PERIOD_TYPES period) {
-        return appointmentSlotRepo.findBySessionPeriod(period)
-                .stream()
-                .map(slot -> appointmentSlotMapper.toResponseDTO(
+        Map<Integer, AppointmentSlotResponseDTO> uniqueSlots = new java.util.LinkedHashMap<>();
+        for (AppointmentSlot slot : appointmentSlotRepo.findBySessionPeriod(period)) {
+            if (!uniqueSlots.containsKey(slot.getSlotNumber())) {
+                uniqueSlots.put(slot.getSlotNumber(), appointmentSlotMapper.toResponseDTO(
                         slot,
                         !appointmentRepo.isSlotBookedOnDate(slot.getId(), date)
-                ))
-                .collect(Collectors.toList());
+                ));
+            }
+        }
+        return new java.util.ArrayList<>(uniqueSlots.values());
     }
 
     @Override
