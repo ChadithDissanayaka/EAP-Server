@@ -47,7 +47,7 @@ public class ShopMapper {
                 .email(shop.getEmail())
                 .logoUrl(shop.getLogoUrl())
                 .bannerUrl(shop.getBannerUrl())
-                .primaryColor(shop.getPrimaryColor())
+                .primaryColor(shop.getPrimaryColor() != null && !shop.getPrimaryColor().isBlank() ? shop.getPrimaryColor() : "#7c3aed")
                 .subscriptionPlan(shop.getSubscriptionPlan().name())
                 .status(shop.getStatus().name())
                 .ownerName(shop.getOwner().getFirstName() + " " + shop.getOwner().getLastName())

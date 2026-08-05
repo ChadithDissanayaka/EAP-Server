@@ -289,6 +289,8 @@ public class ShopServiceImpl implements ShopService {
         shop.setBannerUrl(dto.getBannerUrl() != null ? dto.getBannerUrl().trim() : null);
         if (dto.getPrimaryColor() != null && !dto.getPrimaryColor().isBlank()) {
             shop.setPrimaryColor(dto.getPrimaryColor().trim());
+        } else {
+            shop.setPrimaryColor("#7c3aed");
         }
 
         Shop saved = shopRepo.save(shop);
