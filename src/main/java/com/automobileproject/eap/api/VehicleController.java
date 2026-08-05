@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/vehicles")
@@ -55,6 +56,40 @@ public class VehicleController {
                         .code(200)
                         .message("Vehicles retrieved successfully")
                         .data(vehicles)
+                        .build());
+    }
+
+    @Operation(summary = "Update an existing vehicle details")
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<StandardResponseDTO> updateVehicle(
+            @PathVariable UUID id,
+            @Valid @RequestBody VehicleRequestDTO dto,
+            Authentication authentication) {
+
+        VehicleResponseDTO response = vehicleService.updateVehicle(id, dto, authentication.getName());
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(StandardResponseDTO.builder()
+                        .code(200)
+                        .message("Vehicle updated successfully")
+                        .data(response)
+                        .build());
+    }
+
+    @Operation(summary = "Soft delete / remove a vehicle from customer garage")
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<StandardResponseDTO> deleteVehicle(
+            @PathVariable UUID id,
+            Authentication authentication) {
+
+        vehicleService.deleteVehicle(id, authentication.getName());
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(StandardResponseDTO.builder()
+                        .code(200)
+                        .message("Vehicle removed from your garage successfully")
                         .build());
     }
 }

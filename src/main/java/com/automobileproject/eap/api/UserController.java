@@ -98,6 +98,48 @@ public class UserController {
                         .build());
     }
 
+    @Operation(summary = "Get currently authenticated user profile")
+    @GetMapping("/me")
+    public ResponseEntity<StandardResponseDTO> getMyProfile(Authentication auth) {
+        UserResponseDTO profile = userService.getCurrentUserProfile(auth.getName());
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(StandardResponseDTO.builder()
+                        .code(200)
+                        .message("Profile retrieved successfully")
+                        .data(profile)
+                        .build());
+    }
+
+    @Operation(summary = "Update currently authenticated user profile info & avatar")
+    @PutMapping("/me")
+    public ResponseEntity<StandardResponseDTO> updateMyProfile(
+            @Valid @RequestBody com.automobileproject.eap.dto.request.UpdateProfileRequestDTO dto,
+            Authentication auth) {
+        UserResponseDTO updated = userService.updateUserProfile(auth.getName(), dto);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(StandardResponseDTO.builder()
+                        .code(200)
+                        .message("Profile updated successfully")
+                        .data(updated)
+                        .build());
+    }
+
+    @Operation(summary = "Change password for currently authenticated user")
+    @PutMapping("/me/change-password")
+    public ResponseEntity<StandardResponseDTO> changePassword(
+            @Valid @RequestBody com.automobileproject.eap.dto.request.ChangePasswordRequestDTO dto,
+            Authentication auth) {
+        userService.changeUserPassword(auth.getName(), dto);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(StandardResponseDTO.builder()
+                        .code(200)
+                        .message("Password changed successfully")
+                        .build());
+    }
+
     private UUID extractShopId(Authentication auth) {
         String email = auth.getName();
         User user = userRepo.findByEmail(email)

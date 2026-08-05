@@ -38,7 +38,7 @@ public interface AppointmentService {
 
     List<AppointmentResponseDTO> getEmployeeCompletedAppointments(String employeeEmail);
 
-    AppointmentResponseDTO updateAppointmentStatus(UUID id, APPOINTMENT_STATUS_TYPES newStatus);
+    AppointmentResponseDTO updateAppointmentStatus(UUID id, APPOINTMENT_STATUS_TYPES newStatus, String actorEmail);
 
     AppointmentResponseDTO updateTechnicianNotes(UUID id, String notes);
 

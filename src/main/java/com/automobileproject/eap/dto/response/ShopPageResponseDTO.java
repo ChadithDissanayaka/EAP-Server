@@ -19,5 +19,6 @@ public class ShopPageResponseDTO {
     private String facebookUrl;
     private String instagramUrl;
     private String whatsappNumber;
+    private boolean showSocialLinks;
     private boolean published;
 }

@@ -47,5 +47,9 @@ public class ShopPage {
 
     @Column(nullable = false)
     @Builder.Default
+    private boolean showSocialLinks = true;
+
+    @Column(nullable = false)
+    @Builder.Default
     private boolean published = false;
 }

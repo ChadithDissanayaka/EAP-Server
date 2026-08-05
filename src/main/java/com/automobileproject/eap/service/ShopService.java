@@ -33,4 +33,6 @@ public interface ShopService {
     long countAll();
 
     ShopResponseDTO updateSlug(UUID shopId, String slug);
+
+    ShopResponseDTO updateShopProfile(UUID shopId, com.automobileproject.eap.dto.request.UpdateShopProfileRequestDTO dto);
 }

@@ -30,5 +30,6 @@ public class ShopPageRequestDTO {
     @Size(max = 20, message = "WhatsApp number must not exceed 20 characters")
     private String whatsappNumber;
 
+    private Boolean showSocialLinks;
     private Boolean published;
 }

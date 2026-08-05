@@ -125,6 +125,19 @@ public class ShopOwnerController {
                 .build());
     }
 
+    @Operation(summary = "Update own shop details and profile")
+    @PutMapping("/shop")
+    public ResponseEntity<StandardResponseDTO> updateShop(
+            @Valid @RequestBody com.automobileproject.eap.dto.request.UpdateShopProfileRequestDTO dto, Authentication auth) {
+        UUID shopId = extractShopId(auth);
+        ShopResponseDTO shop = shopService.updateShopProfile(shopId, dto);
+        return ResponseEntity.ok(StandardResponseDTO.builder()
+                .code(200)
+                .message("Shop details updated successfully")
+                .data(shop)
+                .build());
+    }
+
     // ── Shop Page Builder ───────────────────────────────────────────────────
 
     @Operation(summary = "Get shop page configuration")

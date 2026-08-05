@@ -56,9 +56,9 @@ public class SubscriptionRequestServiceImpl implements SubscriptionRequestServic
         SubscriptionRequest saved = requestRepo.save(request);
         log.info("Created subscription plan request for shop {} to move to {}", shop.getName(), dto.getRequestedPlan());
 
-        // Notify shop owner confirmation
-        notificationService.sendToAdmins(shopId, "SYSTEM_ALERT", saved.getId().toString(),
-                "Subscription request to move to " + dto.getRequestedPlan() + " submitted to SaaS Administrator.");
+        // Notify SaaS Admin of incoming subscription upgrade request
+        notificationService.sendToSuperAdmins("NEW_SUBSCRIPTION_REQUEST", saved.getId().toString(),
+                "New subscription upgrade request from '" + shop.getName() + "' to " + dto.getRequestedPlan() + " plan. Review pending.");
 
         return mapToDTO(saved);
     }
@@ -98,16 +98,18 @@ public class SubscriptionRequestServiceImpl implements SubscriptionRequestServic
         if ("APPROVED".equals(newStatus)) {
             Shop shop = request.getShop();
             shop.setSubscriptionPlan(request.getRequestedPlan());
+            shop.setApprovedAt(java.time.LocalDateTime.now());
+            shop.setStatus(com.automobileproject.eap.entity.SHOP_STATUS_TYPES.ACTIVE);
             shopRepo.save(shop);
             log.info("Approved subscription change for shop {}. New plan: {}", shop.getName(), shop.getSubscriptionPlan());
 
-            notificationService.sendToAdmins(shop.getId(), "SYSTEM_ALERT", requestId.toString(),
-                    "Your subscription change request to " + request.getRequestedPlan() + " has been APPROVED!");
+            notificationService.sendToAdmins(shop.getId(), "SUBSCRIPTION_APPROVED", requestId.toString(),
+                    "Your subscription change request to " + request.getRequestedPlan() + " has been APPROVED! Your plan has been upgraded.");
         } else {
             log.info("Rejected subscription change for shop {}", request.getShop().getName());
 
-            notificationService.sendToAdmins(request.getShop().getId(), "SYSTEM_ALERT", requestId.toString(),
-                    "Your subscription change request to " + request.getRequestedPlan() + " was reviewed.");
+            notificationService.sendToAdmins(request.getShop().getId(), "SUBSCRIPTION_REJECTED", requestId.toString(),
+                    "Your subscription change request to " + request.getRequestedPlan() + " has been REJECTED by SaaS Administration.");
         }
 
         SubscriptionRequest updated = requestRepo.save(request);

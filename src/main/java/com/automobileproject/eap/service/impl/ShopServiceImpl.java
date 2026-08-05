@@ -10,6 +10,7 @@ import com.automobileproject.eap.repo.ShopPageRepo;
 import com.automobileproject.eap.repo.ShopRepo;
 import com.automobileproject.eap.repo.UserRepo;
 import com.automobileproject.eap.service.EmailService;
+import com.automobileproject.eap.service.NotificationService;
 import com.automobileproject.eap.service.ShopService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -143,6 +144,8 @@ public class ShopServiceImpl implements ShopService {
                 .toList();
     }
 
+    private final NotificationService notificationService;
+
     @Override
     @Transactional
     public ShopResponseDTO approveShop(UUID shopId) {
@@ -153,6 +156,10 @@ public class ShopServiceImpl implements ShopService {
         shop.setApprovedAt(LocalDateTime.now());
         Shop saved = shopRepo.save(shop);
         log.info("Shop approved and activated: {}", shop.getName());
+
+        notificationService.sendToAdmins(saved.getId(), "SYSTEM_ALERT", saved.getId().toString(),
+                "🎉 Your garage account '" + saved.getName() + "' has been APPROVED & ACTIVATED by SaaS Administration! All system features are now online.");
+
         return shopMapper.toResponseDTO(saved);
     }
 
@@ -165,6 +172,10 @@ public class ShopServiceImpl implements ShopService {
         shop.setStatus(SHOP_STATUS_TYPES.ACTIVE);
         Shop saved = shopRepo.save(shop);
         log.info("Shop activated: {}", shop.getName());
+
+        notificationService.sendToAdmins(saved.getId(), "SYSTEM_ALERT", saved.getId().toString(),
+                "🟢 Your garage account '" + saved.getName() + "' has been ACTIVATED by SaaS Administration. Full system features are now online.");
+
         return shopMapper.toResponseDTO(saved);
     }
 
@@ -177,6 +188,10 @@ public class ShopServiceImpl implements ShopService {
         shop.setStatus(SHOP_STATUS_TYPES.DEACTIVATED);
         Shop saved = shopRepo.save(shop);
         log.info("Shop deactivated: {}", shop.getName());
+
+        notificationService.sendToAdmins(saved.getId(), "SYSTEM_ALERT", saved.getId().toString(),
+                "⚠️ Your garage account '" + saved.getName() + "' has been DEACTIVATED by SaaS Administration. Operational features are temporarily locked.");
+
         return shopMapper.toResponseDTO(saved);
     }
 
@@ -189,6 +204,10 @@ public class ShopServiceImpl implements ShopService {
         shop.setStatus(SHOP_STATUS_TYPES.SUSPENDED);
         Shop saved = shopRepo.save(shop);
         log.info("Shop suspended: {}", shop.getName());
+
+        notificationService.sendToAdmins(saved.getId(), "SYSTEM_ALERT", saved.getId().toString(),
+                "⛔ Your garage account '" + saved.getName() + "' has been SUSPENDED by SaaS Administration. Operational features are temporarily locked.");
+
         return shopMapper.toResponseDTO(saved);
     }
 
@@ -202,6 +221,11 @@ public class ShopServiceImpl implements ShopService {
         shop.setSubscriptionPlan(planType);
         Shop saved = shopRepo.save(shop);
         log.info("Shop plan upgraded to {}: {}", planType, shop.getName());
+
+        String planName = planType == SUBSCRIPTION_PLAN_TYPES.WORKSHOP ? "Annual Plan (LKR 14,999/yr)" : (planType == SUBSCRIPTION_PLAN_TYPES.NETWORK ? "Monthly Plan (LKR 1,499/mo)" : "14-Day Free Trial");
+        notificationService.sendToAdmins(saved.getId(), "SYSTEM_ALERT", saved.getId().toString(),
+                "💳 Your subscription plan for '" + saved.getName() + "' has been updated to " + planName + " by SaaS Administration.");
+
         return shopMapper.toResponseDTO(saved);
     }
 
@@ -245,6 +269,32 @@ public class ShopServiceImpl implements ShopService {
         shop.setSlug(slug);
         Shop saved = shopRepo.save(shop);
         log.info("Shop portal slug updated to '{}': {}", slug, shop.getName());
+        return shopMapper.toResponseDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public ShopResponseDTO updateShopProfile(UUID shopId, com.automobileproject.eap.dto.request.UpdateShopProfileRequestDTO dto) {
+        Shop shop = shopRepo.findById(shopId)
+                .orElseThrow(() -> new EntryNotFoundException("Shop not found with ID: " + shopId));
+
+        if (dto.getName() != null && !dto.getName().isBlank()) {
+            shop.setName(dto.getName().trim());
+        }
+        shop.setDescription(dto.getDescription() != null ? dto.getDescription().trim() : null);
+        shop.setAddress(dto.getAddress() != null ? dto.getAddress().trim() : null);
+        shop.setPhoneNumber(dto.getPhoneNumber() != null ? dto.getPhoneNumber().trim() : null);
+        shop.setEmail(dto.getEmail() != null ? dto.getEmail().trim() : null);
+        shop.setLogoUrl(dto.getLogoUrl() != null ? dto.getLogoUrl().trim() : null);
+        shop.setBannerUrl(dto.getBannerUrl() != null ? dto.getBannerUrl().trim() : null);
+        if (dto.getPrimaryColor() != null && !dto.getPrimaryColor().isBlank()) {
+            shop.setPrimaryColor(dto.getPrimaryColor().trim());
+        } else {
+            shop.setPrimaryColor("#7c3aed");
+        }
+
+        Shop saved = shopRepo.save(shop);
+        log.info("Shop profile updated successfully for shop ID {}", shopId);
         return shopMapper.toResponseDTO(saved);
     }
 }

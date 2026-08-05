@@ -28,4 +28,7 @@ public class ShopResponseDTO {
     private String ownerEmail;
     private LocalDateTime createdAt;
     private LocalDateTime approvedAt;
+    private LocalDateTime subscriptionStartDate;
+    private LocalDateTime subscriptionEndDate;
+    private Long daysRemaining;
 }

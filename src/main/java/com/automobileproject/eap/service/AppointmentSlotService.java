@@ -17,6 +17,8 @@ public interface AppointmentSlotService {
 
     AppointmentSlotResponseDTO createSlotTemplate(UUID shopId, AppointmentSlotRequestDTO dto);
 
+    AppointmentSlotResponseDTO updateSlotTemplate(UUID slotId, UUID shopId, AppointmentSlotRequestDTO dto);
+
     void deleteSlotTemplate(UUID slotId, UUID shopId);
 
     List<AppointmentSlotResponseDTO> getSlotTemplatesByPeriod(SESSION_PERIOD_TYPES period);

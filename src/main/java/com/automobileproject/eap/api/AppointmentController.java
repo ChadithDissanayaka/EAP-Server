@@ -231,13 +231,14 @@ public class AppointmentController {
         @PutMapping("/{id}/status")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> updateStatus(
-                        @PathVariable UUID id, @Valid @RequestBody UpdateAppointmentStatusRequestDTO dto) {
+                        @PathVariable UUID id, @Valid @RequestBody UpdateAppointmentStatusRequestDTO dto,
+                        Authentication authentication) {
                 return ResponseEntity
                                 .status(HttpStatus.OK)
                                 .body(StandardResponseDTO.builder()
                                                 .code(200)
                                                 .message("Status updated")
-                                                .data(appointmentService.updateAppointmentStatus(id, dto.getStatus()))
+                                                .data(appointmentService.updateAppointmentStatus(id, dto.getStatus(), authentication.getName()))
                                                 .build());
         }
 

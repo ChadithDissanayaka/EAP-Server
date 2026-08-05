@@ -264,4 +264,53 @@ public class UserServiceImpl implements UserService {
         response.setMessage("Customer registered successfully. Please verify your email.");
         return response;
     }
+
+    @Override
+    public UserResponseDTO getCurrentUserProfile(String userEmail) {
+        User user = userRepo.findByEmail(userEmail)
+                .orElseThrow(() -> new EntryNotFoundException("User not found with email: " + userEmail));
+        return userMapper.toResponseDTO(user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponseDTO updateUserProfile(String userEmail, com.automobileproject.eap.dto.request.UpdateProfileRequestDTO dto) {
+        User user = userRepo.findByEmail(userEmail)
+                .orElseThrow(() -> new EntryNotFoundException("User not found with email: " + userEmail));
+
+        user.setFirstName(dto.getFirstName());
+        user.setLastName(dto.getLastName());
+        user.setPhoneNumber(dto.getPhoneNumber());
+
+        if (dto.getProfileImage() != null) {
+            user.setProfileImage(dto.getProfileImage());
+        }
+
+        User updated = userRepo.save(user);
+        log.info("Profile updated for user: {}", userEmail);
+        return userMapper.toResponseDTO(updated);
+    }
+
+    @Override
+    @Transactional
+    public void changeUserPassword(String userEmail, com.automobileproject.eap.dto.request.ChangePasswordRequestDTO dto) {
+        User user = userRepo.findByEmail(userEmail)
+                .orElseThrow(() -> new EntryNotFoundException("User not found with email: " + userEmail));
+
+        if (!passwordEncoder.matches(dto.getCurrentPassword(), user.getPassword())) {
+            throw new ValidationException("Current password is incorrect.");
+        }
+
+        if (!dto.getNewPassword().equals(dto.getConfirmPassword())) {
+            throw new ValidationException("New password and confirm password do not match.");
+        }
+
+        if (dto.getNewPassword().length() < 6) {
+            throw new ValidationException("New password must be at least 6 characters.");
+        }
+
+        user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        userRepo.save(user);
+        log.info("Password changed successfully for user: {}", userEmail);
+    }
 }

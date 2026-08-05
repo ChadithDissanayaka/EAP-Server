@@ -20,6 +20,8 @@ public interface AppointmentRepo extends JpaRepository<Appointment, UUID> {
 
     List<Appointment> findByStatus(APPOINTMENT_STATUS_TYPES status);
 
+    List<Appointment> findByStatusIn(List<APPOINTMENT_STATUS_TYPES> statuses);
+
     List<Appointment> findByVehicle_Owner(User owner);
 
     List<Appointment> findByAssignedEmployeesContainingAndStatus(User employee, APPOINTMENT_STATUS_TYPES status);
@@ -52,4 +54,22 @@ public interface AppointmentRepo extends JpaRepository<Appointment, UUID> {
             @Param("date") LocalDate date,
             @Param("period") SESSION_PERIOD_TYPES period
     );
+
+    // ── Earnings Queries ───────────────────────────────────────────────────
+
+    @Query("SELECT a FROM Appointment a " +
+            "LEFT JOIN FETCH a.services " +
+            "WHERE a.shop.id = :shopId " +
+            "AND a.status = 'COMPLETED' " +
+            "AND CAST(a.appointmentDateTime AS date) BETWEEN :fromDate AND :toDate")
+    List<Appointment> findCompletedByShopAndDateRange(
+            @Param("shopId") UUID shopId,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate
+    );
+
+    @Query("SELECT COUNT(a) FROM Appointment a " +
+            "WHERE a.shop.id = :shopId " +
+            "AND a.status = 'COMPLETED'")
+    long countCompletedByShop(@Param("shopId") UUID shopId);
 }

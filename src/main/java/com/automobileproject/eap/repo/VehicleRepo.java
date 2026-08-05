@@ -11,5 +11,9 @@ public interface VehicleRepo extends JpaRepository<Vehicle, UUID> {
 
     List<Vehicle> findByOwnerId(UUID ownerId);
 
+    List<Vehicle> findByOwnerIdAndActiveTrue(UUID ownerId);
+
     Optional<Vehicle> findByLicensePlate(String licensePlate);
+
+    Optional<Vehicle> findByLicensePlateIgnoreCaseAndActiveTrue(String licensePlate);
 }

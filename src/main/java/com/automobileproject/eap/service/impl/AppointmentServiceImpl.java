@@ -169,7 +169,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> getScheduledAppointments() {
-        return mapList(appointmentRepo.findByStatus(APPOINTMENT_STATUS_TYPES.SCHEDULED));
+        return mapList(appointmentRepo.findByStatusIn(List.of(APPOINTMENT_STATUS_TYPES.SCHEDULED, APPOINTMENT_STATUS_TYPES.IN_PROGRESS)));
     }
 
     @Override
@@ -201,7 +201,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     @Transactional
-    public AppointmentResponseDTO updateAppointmentStatus(UUID id, APPOINTMENT_STATUS_TYPES newStatus) {
+    public AppointmentResponseDTO updateAppointmentStatus(UUID id, APPOINTMENT_STATUS_TYPES newStatus, String actorEmail) {
         Appointment appointment = findAppointmentById(id);
         APPOINTMENT_STATUS_TYPES currentStatus = appointment.getStatus();
 
@@ -253,17 +253,22 @@ public class AppointmentServiceImpl implements AppointmentService {
         appointment.setStatus(newStatus);
         Appointment saved = appointmentRepo.save(appointment);
 
-        // Notify assigned employees about the status change
+        // Notify other assigned employees (exclude the technician who triggered this action)
         String statusLabel = newStatus.name().replace("_", " ").toLowerCase();
         String vehicleModel = saved.getVehicle().getModel();
-        notificationService.sendToEmployees(
-                getAssignedEmployeeEmails(saved),
-                "STATUS_UPDATED",
-                saved.getId().toString(),
-                "Appointment for " + vehicleModel + " is now " + statusLabel + "."
-        );
+        List<String> otherEmployeeEmails = getAssignedEmployeeEmails(saved).stream()
+                .filter(email -> !email.equalsIgnoreCase(actorEmail))
+                .collect(Collectors.toList());
+        if (!otherEmployeeEmails.isEmpty()) {
+            notificationService.sendToEmployees(
+                    otherEmployeeEmails,
+                    "STATUS_UPDATED",
+                    saved.getId().toString(),
+                    "Appointment for " + vehicleModel + " is now " + statusLabel + "."
+            );
+        }
 
-        // Notify admins
+        // Notify admins (shop owner of the shop the technician belongs to)
         notificationService.sendToAdmins(
                 saved.getShop().getId(),
                 "STATUS_UPDATED",
@@ -271,7 +276,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                 "Appointment for " + vehicleModel + " is now " + statusLabel + "."
         );
 
-        // Notify the appointment's customer
+        // Notify the appointment's customer (the vehicle owner)
         notificationService.sendToCustomer(
                 saved.getVehicle().getOwner().getEmail(),
                 "STATUS_UPDATED",
