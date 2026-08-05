@@ -22,6 +22,7 @@ public class ShopPageMapper {
                 .facebookUrl(page.getFacebookUrl())
                 .instagramUrl(page.getInstagramUrl())
                 .whatsappNumber(page.getWhatsappNumber())
+                .showSocialLinks(page.isShowSocialLinks())
                 .published(page.isPublished())
                 .build();
     }
@@ -34,6 +35,7 @@ public class ShopPageMapper {
         if (dto.getFacebookUrl() != null) page.setFacebookUrl(dto.getFacebookUrl());
         if (dto.getInstagramUrl() != null) page.setInstagramUrl(dto.getInstagramUrl());
         if (dto.getWhatsappNumber() != null) page.setWhatsappNumber(dto.getWhatsappNumber());
+        if (dto.getShowSocialLinks() != null) page.setShowSocialLinks(dto.getShowSocialLinks());
         if (dto.getPublished() != null) page.setPublished(dto.getPublished());
     }
 }
