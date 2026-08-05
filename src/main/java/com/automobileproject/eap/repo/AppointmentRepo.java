@@ -20,6 +20,8 @@ public interface AppointmentRepo extends JpaRepository<Appointment, UUID> {
 
     List<Appointment> findByStatus(APPOINTMENT_STATUS_TYPES status);
 
+    List<Appointment> findByStatusIn(List<APPOINTMENT_STATUS_TYPES> statuses);
+
     List<Appointment> findByVehicle_Owner(User owner);
 
     List<Appointment> findByAssignedEmployeesContainingAndStatus(User employee, APPOINTMENT_STATUS_TYPES status);

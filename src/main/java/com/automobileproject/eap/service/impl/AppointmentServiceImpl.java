@@ -169,7 +169,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> getScheduledAppointments() {
-        return mapList(appointmentRepo.findByStatus(APPOINTMENT_STATUS_TYPES.SCHEDULED));
+        return mapList(appointmentRepo.findByStatusIn(List.of(APPOINTMENT_STATUS_TYPES.SCHEDULED, APPOINTMENT_STATUS_TYPES.IN_PROGRESS)));
     }
 
     @Override

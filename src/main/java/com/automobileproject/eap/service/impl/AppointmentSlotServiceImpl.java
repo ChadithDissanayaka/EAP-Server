@@ -74,6 +74,31 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
 
     @Override
     @Transactional
+    public AppointmentSlotResponseDTO updateSlotTemplate(UUID slotId, UUID shopId, AppointmentSlotRequestDTO dto) {
+        AppointmentSlot slot = appointmentSlotRepo.findById(slotId)
+                .orElseThrow(() -> new EntryNotFoundException("Slot template not found: " + slotId));
+
+        if (!slot.getShop().getId().equals(shopId)) {
+            throw new ValidationException("Slot template does not belong to this shop");
+        }
+
+        boolean periodOrNumChanged = !slot.getSessionPeriod().equals(dto.getSessionPeriod()) || !slot.getSlotNumber().equals(dto.getSlotNumber());
+        if (periodOrNumChanged && appointmentSlotRepo.existsBySessionPeriodAndSlotNumberAndShopId(dto.getSessionPeriod(), dto.getSlotNumber(), shopId)) {
+            throw new ValidationException("Slot template already exists for " + dto.getSessionPeriod() + " Slot " + dto.getSlotNumber() + " in this shop");
+        }
+
+        slot.setSessionPeriod(dto.getSessionPeriod());
+        slot.setSlotNumber(dto.getSlotNumber());
+        slot.setStartTime(dto.getStartTime());
+        slot.setEndTime(dto.getEndTime());
+
+        AppointmentSlot saved = appointmentSlotRepo.save(slot);
+        log.info("Updated slot template: {} for shop: {}", saved.getSlotDescription(), shopId);
+        return appointmentSlotMapper.toResponseDTO(saved);
+    }
+
+    @Override
+    @Transactional
     public void deleteSlotTemplate(UUID slotId, UUID shopId) {
         AppointmentSlot slot = appointmentSlotRepo.findById(slotId)
                 .orElseThrow(() -> new EntryNotFoundException("Slot template not found: " + slotId));

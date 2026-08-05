@@ -141,6 +141,24 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
+        @Operation(summary = "Update a slot template (Admin only)")
+        @PutMapping("/templates/{id}")
+        @PreAuthorize("hasRole('SHOP_OWNER')")
+        public ResponseEntity<StandardResponseDTO> updateSlotTemplate(
+                        @PathVariable UUID id,
+                        @Valid @RequestBody AppointmentSlotRequestDTO dto,
+                        Authentication auth) {
+                UUID shopId = extractShopId(auth);
+                AppointmentSlotResponseDTO template = appointmentSlotService.updateSlotTemplate(id, shopId, dto);
+                return ResponseEntity
+                                .status(HttpStatus.OK)
+                                .body(StandardResponseDTO.builder()
+                                                .code(200)
+                                                .message("Slot template updated successfully")
+                                                .data(template)
+                                                .build());
+        }
+
         @Operation(summary = "Delete a slot template (Admin only)")
         @DeleteMapping("/templates/{id}")
         @PreAuthorize("hasRole('SHOP_OWNER')")
