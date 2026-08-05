@@ -35,4 +35,10 @@ public interface UserService {
     void toggleUserStatus(UUID userId, UUID shopId);
 
     UserResponseDTO registerCustomerForShop(UUID shopId, UserRequestDTO dto);
+
+    UserResponseDTO getCurrentUserProfile(String userEmail);
+
+    UserResponseDTO updateUserProfile(String userEmail, com.automobileproject.eap.dto.request.UpdateProfileRequestDTO dto);
+
+    void changeUserPassword(String userEmail, com.automobileproject.eap.dto.request.ChangePasswordRequestDTO dto);
 }

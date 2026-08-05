@@ -16,6 +16,7 @@ public class LoginResponseDTO {
     private String firstName;
     private String lastName;
     private String phoneNumber;
+    private String profileImage;
     private String token;
     private String shopId;
     private String shopSlug;

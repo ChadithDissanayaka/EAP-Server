@@ -47,6 +47,9 @@ public class User implements UserDetails {
     @Column(nullable = false, length = 50)
     private String lastName;
 
+    @Column(columnDefinition = "LONGTEXT")
+    private String profileImage;
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean emailVerified = false;

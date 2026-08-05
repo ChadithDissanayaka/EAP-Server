@@ -38,6 +38,7 @@ public class UserMapper {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .phoneNumber(user.getPhoneNumber())
+                .profileImage(user.getProfileImage())
                 .emailVerified(user.getEmailVerified())
                 .isActive(user.isActive())
                 .build();
@@ -55,6 +56,7 @@ public class UserMapper {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .phoneNumber(user.getPhoneNumber())
+                .profileImage(user.getProfileImage())
                 .token(token);
 
         if (user.getShop() != null) {
