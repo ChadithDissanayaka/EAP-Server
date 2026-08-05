@@ -25,8 +25,12 @@ public class Vehicle {
     @Column(nullable = false)
     private Integer year;
 
-    @Column(unique = true, nullable = false)
+    @Column(nullable = false)
     private String licensePlate;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean active = true;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "owner_id", nullable = false)
