@@ -51,8 +51,9 @@ public class VehicleServiceImpl implements VehicleService {
         User owner = userRepo.findByEmail(ownerEmail)
                 .orElseThrow(() -> new EntryNotFoundException("User not found with email: " + ownerEmail));
 
-        return vehicleRepo.findByOwnerIdAndActiveTrue(owner.getId())
+        return vehicleRepo.findByOwnerId(owner.getId())
                 .stream()
+                .filter(Vehicle::isActive)
                 .map(vehicleMapper::toResponseDTO)
                 .collect(Collectors.toList());
     }
