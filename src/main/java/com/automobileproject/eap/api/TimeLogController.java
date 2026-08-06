@@ -42,7 +42,7 @@ public class TimeLogController {
                                                 .build());
         }
 
-        @Operation(summary = "Get all time logs across all employees (Admin only)")
+        @Operation(summary = "Get all time logs across all employees (shop_owner only)")
         @GetMapping("/all")
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAllTimeLogs() {
@@ -56,7 +56,7 @@ public class TimeLogController {
                                                 .build());
         }
 
-        @Operation(summary = "Get all time logs for a specific appointment (Employee/Admin)")
+        @Operation(summary = "Get all time logs for a specific appointment (Employee/shop_owner)")
         @GetMapping("/appointment/{appointmentId}")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getTimeLogsByAppointment(@PathVariable UUID appointmentId) {

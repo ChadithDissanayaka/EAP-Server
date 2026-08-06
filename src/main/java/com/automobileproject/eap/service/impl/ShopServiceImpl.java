@@ -1,17 +1,16 @@
 package com.automobileproject.eap.service.impl;
 
-import com.automobileproject.eap.dto.request.ShopRegistrationRequestDTO;
-import com.automobileproject.eap.dto.response.ShopResponseDTO;
+import com.automobileproject.eap.dto.request.*;
+import com.automobileproject.eap.dto.response.*;
 import com.automobileproject.eap.entity.*;
 import com.automobileproject.eap.exception.DuplicateEntryException;
 import com.automobileproject.eap.exception.EntryNotFoundException;
+import com.automobileproject.eap.exception.ValidationException;
+import com.automobileproject.eap.mapper.ServiceCategoryMapper;
+import com.automobileproject.eap.mapper.ServiceMapper;
 import com.automobileproject.eap.mapper.ShopMapper;
-import com.automobileproject.eap.repo.ShopPageRepo;
-import com.automobileproject.eap.repo.ShopRepo;
-import com.automobileproject.eap.repo.UserRepo;
-import com.automobileproject.eap.service.EmailService;
-import com.automobileproject.eap.service.NotificationService;
-import com.automobileproject.eap.service.ShopService;
+import com.automobileproject.eap.repo.*;
+import com.automobileproject.eap.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,6 +32,12 @@ public class ShopServiceImpl implements ShopService {
     private final PasswordEncoder passwordEncoder;
     private final ShopMapper shopMapper;
     private final EmailService emailService;
+    private final ServiceRepo serviceRepo;
+    private final ServiceMapper serviceMapper;
+    private final ServiceCategoryRepo serviceCategoryRepo;
+    private final ServiceCategoryMapper serviceCategoryMapper;
+    private final ShopPageService shopPageService;
+    private final UserService userService;
 
     @Override
     @Transactional
@@ -296,5 +301,78 @@ public class ShopServiceImpl implements ShopService {
         Shop saved = shopRepo.save(shop);
         log.info("Shop profile updated successfully for shop ID {}", shopId);
         return shopMapper.toResponseDTO(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ShopPortalResponseDTO getShopPortalData(String slug) {
+        ShopResponseDTO shop = getShopBySlug(slug);
+
+        if (!"ACTIVE".equals(shop.getStatus())) {
+            throw new EntryNotFoundException("Shop not found");
+        }
+
+        ShopPageResponseDTO page = shopPageService.getPageByShopSlug(slug);
+
+        List<ServiceResponseDTO> services = serviceRepo.findByShopId(shop.getId()).stream()
+                .map(serviceMapper::toResponseDTO)
+                .toList();
+
+        List<ServiceCategoryResponseDTO> categories = serviceCategoryRepo.findByShopId(shop.getId()).stream()
+                .map(serviceCategoryMapper::toResponseDTO)
+                .toList();
+
+        return ShopPortalResponseDTO.builder()
+                .shop(shop)
+                .page(page)
+                .services(services)
+                .categories(categories)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public UserResponseDTO registerCustomerForShop(String slug, UserRequestDTO dto) {
+        Shop shop = shopRepo.findBySlug(slug)
+                .orElseThrow(() -> new EntryNotFoundException("Shop not found: " + slug));
+
+        if (shop.getStatus() != SHOP_STATUS_TYPES.ACTIVE) {
+            throw new ValidationException("This shop is not currently accepting registrations");
+        }
+
+        dto.setRole(ROLE_TYPES.CUSTOMER);
+        return userService.registerCustomerForShop(shop.getId(), dto);
+    }
+
+    @Override
+    @Transactional
+    public LoginResponseDTO loginCustomerForShop(String slug, LoginRequestDTO dto) {
+        Shop shop = shopRepo.findBySlug(slug)
+                .orElseThrow(() -> new EntryNotFoundException("Shop not found: " + slug));
+
+        if (shop.getStatus() != SHOP_STATUS_TYPES.ACTIVE) {
+            throw new ValidationException("This shop is not currently active");
+        }
+
+        User user = userRepo.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new EntryNotFoundException("User not found"));
+
+        if (user.getShop() == null || !user.getShop().getId().equals(shop.getId())) {
+            throw new ValidationException("User is not registered with this shop");
+        }
+
+        return userService.login(dto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SuperAdminStatsResponseDTO getDashboardStats() {
+        return SuperAdminStatsResponseDTO.builder()
+                .totalShops(countAll())
+                .pendingShops(countByStatus("PENDING_APPROVAL"))
+                .activeShops(countByStatus("ACTIVE"))
+                .suspendedShops(countByStatus("SUSPENDED"))
+                .deactivatedShops(countByStatus("DEACTIVATED"))
+                .build();
     }
 }

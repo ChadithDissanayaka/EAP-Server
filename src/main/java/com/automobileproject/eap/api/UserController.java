@@ -1,11 +1,10 @@
 package com.automobileproject.eap.api;
 
+import com.automobileproject.eap.dto.request.ChangePasswordRequestDTO;
 import com.automobileproject.eap.dto.request.EmployeeCreateRequestDTO;
+import com.automobileproject.eap.dto.request.UpdateProfileRequestDTO;
 import com.automobileproject.eap.dto.response.UserResponseDTO;
 import com.automobileproject.eap.entity.ROLE_TYPES;
-import com.automobileproject.eap.entity.User;
-import com.automobileproject.eap.exception.ValidationException;
-import com.automobileproject.eap.repo.UserRepo;
 import com.automobileproject.eap.service.UserService;
 import com.automobileproject.eap.util.StandardResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,7 +27,6 @@ import java.util.UUID;
 public class UserController {
 
     private final UserService userService;
-    private final UserRepo userRepo;
 
     @Operation(summary = "Get all active employees (Employee/Shop Owner/Super Admin)")
     @GetMapping("/employees")
@@ -48,7 +46,7 @@ public class UserController {
     @PreAuthorize("hasRole('SHOP_OWNER')")
     public ResponseEntity<StandardResponseDTO> getUsersByRole(
             @RequestParam ROLE_TYPES role, Authentication auth) {
-        UUID shopId = extractShopId(auth);
+        UUID shopId = userService.getShopIdByEmail(auth.getName());
         List<UserResponseDTO> users;
         if (role == ROLE_TYPES.EMPLOYEE) {
             users = userService.getShopEmployees(shopId);
@@ -72,7 +70,7 @@ public class UserController {
     @PreAuthorize("hasRole('SHOP_OWNER')")
     public ResponseEntity<StandardResponseDTO> createEmployee(
             @RequestBody @Valid EmployeeCreateRequestDTO dto, Authentication auth) {
-        UUID shopId = extractShopId(auth);
+        UUID shopId = userService.getShopIdByEmail(auth.getName());
         UserResponseDTO employee = userService.createEmployee(shopId, dto);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -88,18 +86,20 @@ public class UserController {
     @PreAuthorize("hasRole('SHOP_OWNER')")
     public ResponseEntity<StandardResponseDTO> toggleUserStatus(
             @PathVariable UUID id, Authentication auth) {
-        UUID shopId = extractShopId(auth);
+        UUID shopId = userService.getShopIdByEmail(auth.getName());
         userService.toggleUserStatus(id, shopId);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(StandardResponseDTO.builder()
                         .code(200)
                         .message("User status toggled successfully")
+                        .data(null)
                         .build());
     }
 
     @Operation(summary = "Get currently authenticated user profile")
     @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<StandardResponseDTO> getMyProfile(Authentication auth) {
         UserResponseDTO profile = userService.getCurrentUserProfile(auth.getName());
         return ResponseEntity
@@ -113,8 +113,9 @@ public class UserController {
 
     @Operation(summary = "Update currently authenticated user profile info & avatar")
     @PutMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<StandardResponseDTO> updateMyProfile(
-            @Valid @RequestBody com.automobileproject.eap.dto.request.UpdateProfileRequestDTO dto,
+            @Valid @RequestBody UpdateProfileRequestDTO dto,
             Authentication auth) {
         UserResponseDTO updated = userService.updateUserProfile(auth.getName(), dto);
         return ResponseEntity
@@ -128,8 +129,9 @@ public class UserController {
 
     @Operation(summary = "Change password for currently authenticated user")
     @PutMapping("/me/change-password")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<StandardResponseDTO> changePassword(
-            @Valid @RequestBody com.automobileproject.eap.dto.request.ChangePasswordRequestDTO dto,
+            @Valid @RequestBody ChangePasswordRequestDTO dto,
             Authentication auth) {
         userService.changeUserPassword(auth.getName(), dto);
         return ResponseEntity
@@ -137,16 +139,7 @@ public class UserController {
                 .body(StandardResponseDTO.builder()
                         .code(200)
                         .message("Password changed successfully")
+                        .data(null)
                         .build());
-    }
-
-    private UUID extractShopId(Authentication auth) {
-        String email = auth.getName();
-        User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new ValidationException("Authenticated user not found"));
-        if (user.getShop() == null) {
-            throw new ValidationException("User is not associated with any shop");
-        }
-        return user.getShop().getId();
     }
 }

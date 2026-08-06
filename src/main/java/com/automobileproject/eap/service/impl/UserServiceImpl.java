@@ -16,6 +16,11 @@ import com.automobileproject.eap.service.EmailService;
 import com.automobileproject.eap.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.automobileproject.eap.dto.request.LoginRequestDTO;
+import com.automobileproject.eap.dto.response.LoginResponseDTO;
+import com.automobileproject.eap.util.JwtUtil;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +39,40 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final EmailService emailService;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil jwtUtil;
+
+    @Override
+    public LoginResponseDTO login(LoginRequestDTO dto) {
+        User user = userRepo.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new EntryNotFoundException("User not found with email: " + dto.getEmail()));
+
+        if (!user.getEmailVerified()) {
+            throw new ValidationException("Please verify your email address before logging in.");
+        }
+
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword()));
+
+        String token = jwtUtil.generateAccessToken(user);
+        log.info("Login successful for: {}", user.getEmail());
+        return userMapper.toLoginResponseDTO(user, token);
+    }
+
+    @Override
+    public User getUserByEmail(String email) {
+        return userRepo.findByEmail(email)
+                .orElseThrow(() -> new EntryNotFoundException("User not found with email: " + email));
+    }
+
+    @Override
+    public UUID getShopIdByEmail(String email) {
+        User user = getUserByEmail(email);
+        if (user.getShop() == null) {
+            throw new ValidationException("User is not associated with any shop");
+        }
+        return user.getShop().getId();
+    }
 
     @Override
     @Transactional

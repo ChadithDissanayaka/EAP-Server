@@ -1,9 +1,8 @@
 package com.automobileproject.eap.service;
 
-import com.automobileproject.eap.dto.request.UserRequestDTO;
-import com.automobileproject.eap.dto.request.EmployeeCreateRequestDTO;
-import com.automobileproject.eap.dto.response.UserResponseDTO;
-import com.automobileproject.eap.dto.response.EmployeeResponseDTO;
+import com.automobileproject.eap.dto.request.*;
+import com.automobileproject.eap.dto.response.*;
+import com.automobileproject.eap.entity.User;
 
 import java.util.List;
 import java.util.UUID;
@@ -12,9 +11,15 @@ public interface UserService {
 
     UserResponseDTO registerUser(UserRequestDTO dto);
 
+    LoginResponseDTO login(LoginRequestDTO dto);
+
     UserResponseDTO findByEmail(String email);
 
     UserResponseDTO findByUsername(String username);
+
+    User getUserByEmail(String email);
+
+    UUID getShopIdByEmail(String email);
 
     void verifyEmail(String token);
 
@@ -38,7 +43,7 @@ public interface UserService {
 
     UserResponseDTO getCurrentUserProfile(String userEmail);
 
-    UserResponseDTO updateUserProfile(String userEmail, com.automobileproject.eap.dto.request.UpdateProfileRequestDTO dto);
+    UserResponseDTO updateUserProfile(String userEmail, UpdateProfileRequestDTO dto);
 
-    void changeUserPassword(String userEmail, com.automobileproject.eap.dto.request.ChangePasswordRequestDTO dto);
+    void changeUserPassword(String userEmail, ChangePasswordRequestDTO dto);
 }

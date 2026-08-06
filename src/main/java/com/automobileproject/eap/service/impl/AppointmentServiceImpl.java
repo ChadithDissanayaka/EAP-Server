@@ -6,6 +6,7 @@ import com.automobileproject.eap.dto.request.StandardAppointmentRequestDTO;
 import com.automobileproject.eap.dto.response.AppointmentResponseDTO;
 import com.automobileproject.eap.dto.response.AppointmentSlotResponseDTO;
 import com.automobileproject.eap.entity.*;
+import com.automobileproject.eap.event.AppointmentCreatedEvent;
 import com.automobileproject.eap.exception.EntryNotFoundException;
 import com.automobileproject.eap.exception.ValidationException;
 import com.automobileproject.eap.mapper.AppointmentMapper;
@@ -15,6 +16,7 @@ import com.automobileproject.eap.service.AppointmentSlotService;
 import com.automobileproject.eap.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +40,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final AppointmentSlotService appointmentSlotService;
     private final AppointmentMapper appointmentMapper;
     private final NotificationService notificationService;
+    private final ApplicationEventPublisher publisher;
 
     private static final List<APPOINTMENT_STATUS_TYPES> ACTIVE_STATUSES = Arrays.asList(
             APPOINTMENT_STATUS_TYPES.IN_PROGRESS,
@@ -65,7 +68,9 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .shop(vehicle.getShop())
                 .build();
 
-        return appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        AppointmentResponseDTO response = appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), customerEmail));
+        return response;
     }
 
     @Override
@@ -110,7 +115,9 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .shop(vehicle.getShop())
                 .build();
 
-        return appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        AppointmentResponseDTO response = appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), customerEmail));
+        return response;
     }
 
     @Override
@@ -128,7 +135,9 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .shop(vehicle.getShop())
                 .build();
 
-        return appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        AppointmentResponseDTO response = appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), customerEmail));
+        return response;
     }
 
     @Override

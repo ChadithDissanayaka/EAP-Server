@@ -4,9 +4,8 @@ import com.automobileproject.eap.dto.SendSupportMessageDTO;
 import com.automobileproject.eap.dto.SupportChatMessageDTO;
 import com.automobileproject.eap.dto.SupportConversationSummaryDTO;
 import com.automobileproject.eap.entity.User;
-import com.automobileproject.eap.exception.ValidationException;
-import com.automobileproject.eap.repo.UserRepo;
 import com.automobileproject.eap.service.SupportChatService;
+import com.automobileproject.eap.service.UserService;
 import com.automobileproject.eap.util.StandardResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +27,7 @@ import java.util.UUID;
 public class SupportChatController {
 
     private final SupportChatService supportChatService;
-    private final UserRepo userRepo;
+    private final UserService userService;
 
     @Operation(summary = "Send a support chat message")
     @PostMapping("/send")
@@ -36,7 +35,7 @@ public class SupportChatController {
     public ResponseEntity<StandardResponseDTO> sendMessage(
             @Valid @RequestBody SendSupportMessageDTO dto,
             Authentication auth) {
-        User currentUser = extractUser(auth);
+        User currentUser = userService.getUserByEmail(auth.getName());
         SupportChatMessageDTO message = supportChatService.sendMessage(currentUser, dto);
 
         return ResponseEntity
@@ -54,7 +53,7 @@ public class SupportChatController {
     public ResponseEntity<StandardResponseDTO> getMessages(
             @PathVariable UUID shopId,
             Authentication auth) {
-        User currentUser = extractUser(auth);
+        User currentUser = userService.getUserByEmail(auth.getName());
         List<SupportChatMessageDTO> messages = supportChatService.getMessagesForShop(currentUser, shopId);
 
         return ResponseEntity
@@ -87,7 +86,7 @@ public class SupportChatController {
     public ResponseEntity<StandardResponseDTO> markAsRead(
             @PathVariable UUID shopId,
             Authentication auth) {
-        User currentUser = extractUser(auth);
+        User currentUser = userService.getUserByEmail(auth.getName());
         supportChatService.markAsRead(currentUser, shopId);
 
         return ResponseEntity
@@ -95,12 +94,7 @@ public class SupportChatController {
                 .body(StandardResponseDTO.builder()
                         .code(200)
                         .message("Messages marked as read")
+                        .data(null)
                         .build());
-    }
-
-    private User extractUser(Authentication auth) {
-        String email = auth.getName();
-        return userRepo.findByEmail(email)
-                .orElseThrow(() -> new ValidationException("Authenticated user not found"));
     }
 }
