@@ -21,11 +21,15 @@ public class VehicleMapper {
         if (owner == null) {
             throw new ValidationException("Owner must not be null");
         }
+        if (owner.getShop() == null) {
+            throw new ValidationException("User is not associated with a shop. Please register through your shop portal.");
+        }
         return Vehicle.builder()
                 .model(dto.getModel())
                 .year(dto.getYear())
                 .licensePlate(dto.getLicensePlate())
                 .owner(owner)
+                .shop(owner.getShop())
                 .build();
     }
 

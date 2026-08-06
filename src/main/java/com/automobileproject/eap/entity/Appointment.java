@@ -39,6 +39,7 @@ public class Appointment {
     private String technicianNotes;
 
     private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
 
     // Quote fields (modification projects only)
     private Double quotePrice;
@@ -82,11 +83,17 @@ public class Appointment {
     @PrePersist
     protected void onCreate() {
         createdAt = OffsetDateTime.now();
+        updatedAt = OffsetDateTime.now();
         if (status == null) {
             status = (appointmentType == APPOINTMENT_TYPE_TYPES.STANDARD_SERVICE)
                     ? APPOINTMENT_STATUS_TYPES.SCHEDULED
                     : APPOINTMENT_STATUS_TYPES.QUOTE_REQUESTED;
         }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = OffsetDateTime.now();
     }
 
     /**

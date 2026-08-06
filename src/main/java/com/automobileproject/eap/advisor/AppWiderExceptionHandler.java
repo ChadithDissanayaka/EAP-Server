@@ -62,6 +62,18 @@ public class AppWiderExceptionHandler {
         );
     }
 
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<StandardResponseDTO> handleDataIntegrityViolation(org.springframework.dao.DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                StandardResponseDTO.builder()
+                        .code(409)
+                        .message("Database constraint violation: Please check submitted fields.")
+                        .data(null)
+                        .build()
+        );
+    }
+
     // ── Spring Validation (@Valid) ────────────────────────────────────────────
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

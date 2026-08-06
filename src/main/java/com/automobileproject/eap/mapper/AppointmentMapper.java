@@ -84,6 +84,7 @@ public class AppointmentMapper {
                 .customerNotes(appointment.getCustomerNotes())
                 .technicianNotes(appointment.getTechnicianNotes())
                 .createdAt(appointment.getCreatedAt())
+                .updatedAt(appointment.getUpdatedAt() != null ? appointment.getUpdatedAt() : appointment.getCreatedAt())
                 .quotePrice(appointment.getQuotePrice())
                 .quoteDetails(appointment.getQuoteDetails())
                 .quoteApproved(appointment.getQuoteApproved())
