@@ -33,7 +33,7 @@ public class ServiceController {
         private final AutoService autoService;
         private final ObjectMapper objectMapper;
 
-        @Operation(summary = "Create a new service with optional image (Admin only)")
+        @Operation(summary = "Create a new service with optional image (shop_owner only)")
         @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> createService(
@@ -51,7 +51,7 @@ public class ServiceController {
                                                 .build());
         }
 
-        @Operation(summary = "Update a service with optional new image (Admin only)")
+        @Operation(summary = "Update a service with optional new image (shop_owner only)")
         @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> updateService(
@@ -70,7 +70,7 @@ public class ServiceController {
                                                 .build());
         }
 
-        @Operation(summary = "Delete a service and its image (Admin only)")
+        @Operation(summary = "Delete a service and its image (shop_owner only)")
         @DeleteMapping("/{id}")
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> deleteService(@PathVariable UUID id) throws IOException {

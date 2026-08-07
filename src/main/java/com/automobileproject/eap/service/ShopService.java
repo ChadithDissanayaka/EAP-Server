@@ -1,7 +1,10 @@
 package com.automobileproject.eap.service;
 
+import com.automobileproject.eap.dto.request.LoginRequestDTO;
 import com.automobileproject.eap.dto.request.ShopRegistrationRequestDTO;
-import com.automobileproject.eap.dto.response.ShopResponseDTO;
+import com.automobileproject.eap.dto.request.UpdateShopProfileRequestDTO;
+import com.automobileproject.eap.dto.request.UserRequestDTO;
+import com.automobileproject.eap.dto.response.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +18,8 @@ public interface ShopService {
     ShopResponseDTO getShopBySlug(String slug);
 
     List<ShopResponseDTO> getAllShops();
+
+    PagedResponseDTO<ShopResponseDTO> searchShops(String searchText, String status, int page, int size);
 
     List<ShopResponseDTO> getShopsByStatus(String status);
 
@@ -34,5 +39,13 @@ public interface ShopService {
 
     ShopResponseDTO updateSlug(UUID shopId, String slug);
 
-    ShopResponseDTO updateShopProfile(UUID shopId, com.automobileproject.eap.dto.request.UpdateShopProfileRequestDTO dto);
+    ShopResponseDTO updateShopProfile(UUID shopId, UpdateShopProfileRequestDTO dto);
+
+    ShopPortalResponseDTO getShopPortalData(String slug);
+
+    UserResponseDTO registerCustomerForShop(String slug, UserRequestDTO dto);
+
+    LoginResponseDTO loginCustomerForShop(String slug, LoginRequestDTO dto);
+
+    SuperAdminStatsResponseDTO getDashboardStats();
 }

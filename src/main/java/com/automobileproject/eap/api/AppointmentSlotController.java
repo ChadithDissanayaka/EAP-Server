@@ -4,10 +4,8 @@ import com.automobileproject.eap.config.OpenApiConfig;
 import com.automobileproject.eap.dto.request.AppointmentSlotRequestDTO;
 import com.automobileproject.eap.dto.response.AppointmentSlotResponseDTO;
 import com.automobileproject.eap.entity.SESSION_PERIOD_TYPES;
-import com.automobileproject.eap.entity.User;
-import com.automobileproject.eap.exception.ValidationException;
-import com.automobileproject.eap.repo.UserRepo;
 import com.automobileproject.eap.service.AppointmentSlotService;
+import com.automobileproject.eap.service.UserService;
 import com.automobileproject.eap.util.StandardResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -34,10 +32,11 @@ import java.util.UUID;
 public class AppointmentSlotController {
 
         private final AppointmentSlotService appointmentSlotService;
-        private final UserRepo userRepo;
+        private final UserService userService;
 
-        @Operation(summary = "Get all available slots for a specific date (public)")
+        @Operation(summary = "Get all available slots for a specific date")
         @GetMapping("/available")
+        @PreAuthorize("hasAnyRole('CUSTOMER', 'EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAvailableSlots(
                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
 
@@ -51,8 +50,9 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
-        @Operation(summary = "Get available slots for a specific date and session period (public)")
+        @Operation(summary = "Get available slots for a specific date and session period")
         @GetMapping("/available/by-period")
+        @PreAuthorize("hasAnyRole('CUSTOMER', 'EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAvailableSlotsByPeriod(
                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                         @RequestParam SESSION_PERIOD_TYPES period) {
@@ -67,8 +67,9 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
-        @Operation(summary = "Check if a specific slot is available on a date (public)")
+        @Operation(summary = "Check if a specific slot is available on a date")
         @GetMapping("/check-availability")
+        @PreAuthorize("hasAnyRole('CUSTOMER', 'EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> checkSlotAvailability(
                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                         @RequestParam SESSION_PERIOD_TYPES period,
@@ -88,8 +89,9 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
-        @Operation(summary = "Get count of available slots for a date (public)")
+        @Operation(summary = "Get count of available slots for a date")
         @GetMapping("/count")
+        @PreAuthorize("hasAnyRole('CUSTOMER', 'EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAvailableSlotCount(
                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                         @RequestParam(required = false) SESSION_PERIOD_TYPES period) {
@@ -110,11 +112,11 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
-        @Operation(summary = "Get all slot templates (Employee/Admin only)")
+        @Operation(summary = "Get all slot templates (Employee/shop_owner only)")
         @GetMapping("/templates")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAllSlotTemplates(Authentication auth) {
-                UUID shopId = extractShopId(auth);
+                UUID shopId = userService.getShopIdByEmail(auth.getName());
                 List<AppointmentSlotResponseDTO> templates = appointmentSlotService.getSlotTemplatesByShop(shopId);
                 return ResponseEntity
                                 .status(HttpStatus.OK)
@@ -125,12 +127,12 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
-        @Operation(summary = "Create a slot template (Admin only)")
+        @Operation(summary = "Create a slot template (shop_owner only)")
         @PostMapping("/templates")
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> createSlotTemplate(
                         @Valid @RequestBody AppointmentSlotRequestDTO dto, Authentication auth) {
-                UUID shopId = extractShopId(auth);
+                UUID shopId = userService.getShopIdByEmail(auth.getName());
                 AppointmentSlotResponseDTO template = appointmentSlotService.createSlotTemplate(shopId, dto);
                 return ResponseEntity
                                 .status(HttpStatus.CREATED)
@@ -141,14 +143,14 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
-        @Operation(summary = "Update a slot template (Admin only)")
+        @Operation(summary = "Update a slot template (shop_owner only)")
         @PutMapping("/templates/{id}")
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> updateSlotTemplate(
                         @PathVariable UUID id,
                         @Valid @RequestBody AppointmentSlotRequestDTO dto,
                         Authentication auth) {
-                UUID shopId = extractShopId(auth);
+                UUID shopId = userService.getShopIdByEmail(auth.getName());
                 AppointmentSlotResponseDTO template = appointmentSlotService.updateSlotTemplate(id, shopId, dto);
                 return ResponseEntity
                                 .status(HttpStatus.OK)
@@ -159,12 +161,12 @@ public class AppointmentSlotController {
                                                 .build());
         }
 
-        @Operation(summary = "Delete a slot template (Admin only)")
+        @Operation(summary = "Delete a slot template (A dmin only)")
         @DeleteMapping("/templates/{id}")
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> deleteSlotTemplate(
                         @PathVariable UUID id, Authentication auth) {
-                UUID shopId = extractShopId(auth);
+                UUID shopId = userService.getShopIdByEmail(auth.getName());
                 appointmentSlotService.deleteSlotTemplate(id, shopId);
                 return ResponseEntity
                                 .status(HttpStatus.OK)
@@ -173,15 +175,5 @@ public class AppointmentSlotController {
                                                 .message("Slot template deleted successfully")
                                                 .data(null)
                                                 .build());
-        }
-
-        private UUID extractShopId(Authentication auth) {
-                String email = auth.getName();
-                User user = userRepo.findByEmail(email)
-                                .orElseThrow(() -> new ValidationException("Authenticated user not found"));
-                if (user.getShop() == null) {
-                        throw new ValidationException("User is not associated with any shop");
-                }
-                return user.getShop().getId();
         }
 }

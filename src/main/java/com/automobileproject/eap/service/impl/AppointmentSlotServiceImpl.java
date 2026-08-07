@@ -52,7 +52,8 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
     @Override
     @Transactional
     public AppointmentSlotResponseDTO createSlotTemplate(UUID shopId, AppointmentSlotRequestDTO dto) {
-        if (appointmentSlotRepo.existsBySessionPeriodAndSlotNumberAndShopId(dto.getSessionPeriod(), dto.getSlotNumber(), shopId)) {
+        if (appointmentSlotRepo.existsBySessionPeriodAndSlotNumberAndShopId(dto.getSessionPeriod(), dto.getSlotNumber(),
+                shopId)) {
             throw new ValidationException("Slot template already exists for this period and slot number in this shop");
         }
 
@@ -82,9 +83,12 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
             throw new ValidationException("Slot template does not belong to this shop");
         }
 
-        boolean periodOrNumChanged = !slot.getSessionPeriod().equals(dto.getSessionPeriod()) || !slot.getSlotNumber().equals(dto.getSlotNumber());
-        if (periodOrNumChanged && appointmentSlotRepo.existsBySessionPeriodAndSlotNumberAndShopId(dto.getSessionPeriod(), dto.getSlotNumber(), shopId)) {
-            throw new ValidationException("Slot template already exists for " + dto.getSessionPeriod() + " Slot " + dto.getSlotNumber() + " in this shop");
+        boolean periodOrNumChanged = !slot.getSessionPeriod().equals(dto.getSessionPeriod())
+                || !slot.getSlotNumber().equals(dto.getSlotNumber());
+        if (periodOrNumChanged && appointmentSlotRepo
+                .existsBySessionPeriodAndSlotNumberAndShopId(dto.getSessionPeriod(), dto.getSlotNumber(), shopId)) {
+            throw new ValidationException("Slot template already exists for " + dto.getSessionPeriod() + " Slot "
+                    + dto.getSlotNumber() + " in this shop");
         }
 
         slot.setSessionPeriod(dto.getSessionPeriod());
@@ -130,8 +134,7 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
                 .stream()
                 .map(slot -> appointmentSlotMapper.toResponseDTO(
                         slot,
-                        !appointmentRepo.isSlotBookedOnDate(slot.getId(), date)
-                ))
+                        !appointmentRepo.isSlotBookedOnDate(slot.getId(), date)))
                 .collect(Collectors.toList());
     }
 
@@ -142,8 +145,7 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
             if (!uniqueSlots.containsKey(slot.getSlotNumber())) {
                 uniqueSlots.put(slot.getSlotNumber(), appointmentSlotMapper.toResponseDTO(
                         slot,
-                        !appointmentRepo.isSlotBookedOnDate(slot.getId(), date)
-                ));
+                        !appointmentRepo.isSlotBookedOnDate(slot.getId(), date)));
             }
         }
         return new java.util.ArrayList<>(uniqueSlots.values());
@@ -202,9 +204,11 @@ public class AppointmentSlotServiceImpl implements AppointmentSlotService {
     public AppointmentSlotResponseDTO createSlotTemplate(AppointmentSlotRequestDTO dto) {
         log.info("Creating new slot template: {} Slot {}", dto.getSessionPeriod(), dto.getSlotNumber());
 
-        if (appointmentSlotRepo.findBySessionPeriodAndSlotNumber(dto.getSessionPeriod(), dto.getSlotNumber()).isPresent()) {
+        if (appointmentSlotRepo.findBySessionPeriodAndSlotNumber(dto.getSessionPeriod(), dto.getSlotNumber())
+                .isPresent()) {
             throw new DuplicateEntryException(
-                    String.format("Slot template already exists for %s Slot %d", dto.getSessionPeriod(), dto.getSlotNumber()));
+                    String.format("Slot template already exists for %s Slot %d", dto.getSessionPeriod(),
+                            dto.getSlotNumber()));
         }
 
         AppointmentSlot slot = AppointmentSlot.builder()

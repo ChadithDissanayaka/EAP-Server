@@ -90,6 +90,7 @@ public class VehicleController {
                 .body(StandardResponseDTO.builder()
                         .code(200)
                         .message("Vehicle removed from your garage successfully")
+                        .data(null)
                         .build());
     }
 }

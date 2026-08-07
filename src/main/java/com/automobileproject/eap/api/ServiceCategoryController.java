@@ -21,13 +21,13 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/service-categories")
 @RequiredArgsConstructor
-@Tag(name = "Service Categories", description = "Manage service categories (Admin only for writes)")
+@Tag(name = "Service Categories", description = "Manage service categories (shop_owner only for writes)")
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class ServiceCategoryController {
 
         private final ServiceCategoryService serviceCategoryService;
 
-        @Operation(summary = "Create a new service category (Admin only)")
+        @Operation(summary = "Create a new service category (shop_owner only)")
         @PostMapping
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> createCategory(@Valid @RequestBody ServiceCategoryRequestDTO dto) {
@@ -41,7 +41,7 @@ public class ServiceCategoryController {
                                                 .build());
         }
 
-        @Operation(summary = "Update a service category (Admin only)")
+        @Operation(summary = "Update a service category (shop_owner only)")
         @PutMapping("/{id}")
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> updateCategory(
@@ -57,7 +57,7 @@ public class ServiceCategoryController {
                                                 .build());
         }
 
-        @Operation(summary = "Delete a service category (Admin only)")
+        @Operation(summary = "Delete a service category (shop_owner only)")
         @DeleteMapping("/{id}")
         @PreAuthorize("hasRole('SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> deleteCategory(@PathVariable UUID id) {

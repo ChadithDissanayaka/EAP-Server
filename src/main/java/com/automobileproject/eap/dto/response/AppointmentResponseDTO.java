@@ -23,6 +23,7 @@ public class AppointmentResponseDTO {
     private String customerNotes;
     private String technicianNotes;
     private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
 
     // Quote fields
     private Double quotePrice;

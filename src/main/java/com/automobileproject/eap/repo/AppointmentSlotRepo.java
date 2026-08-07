@@ -10,15 +10,18 @@ import java.util.UUID;
 
 public interface AppointmentSlotRepo extends JpaRepository<AppointmentSlot, UUID> {
 
-    List<AppointmentSlot> findBySessionPeriod(SESSION_PERIOD_TYPES sessionPeriod);
+        List<AppointmentSlot> findBySessionPeriod(SESSION_PERIOD_TYPES sessionPeriod);
 
-    Optional<AppointmentSlot> findBySessionPeriodAndSlotNumber(SESSION_PERIOD_TYPES sessionPeriod, Integer slotNumber);
+        Optional<AppointmentSlot> findBySessionPeriodAndSlotNumber(SESSION_PERIOD_TYPES sessionPeriod,
+                        Integer slotNumber);
 
-    Optional<AppointmentSlot> findBySessionPeriodAndSlotNumberAndShopId(SESSION_PERIOD_TYPES sessionPeriod, Integer slotNumber, UUID shopId);
+        Optional<AppointmentSlot> findBySessionPeriodAndSlotNumberAndShopId(SESSION_PERIOD_TYPES sessionPeriod,
+                        Integer slotNumber, UUID shopId);
 
-    boolean existsBySessionPeriodAndSlotNumber(SESSION_PERIOD_TYPES sessionPeriod, Integer slotNumber);
+        boolean existsBySessionPeriodAndSlotNumber(SESSION_PERIOD_TYPES sessionPeriod, Integer slotNumber);
 
-    List<AppointmentSlot> findByShopId(UUID shopId);
+        List<AppointmentSlot> findByShopId(UUID shopId);
 
-    boolean existsBySessionPeriodAndSlotNumberAndShopId(SESSION_PERIOD_TYPES sessionPeriod, Integer slotNumber, UUID shopId);
+        boolean existsBySessionPeriodAndSlotNumberAndShopId(SESSION_PERIOD_TYPES sessionPeriod, Integer slotNumber,
+                        UUID shopId);
 }

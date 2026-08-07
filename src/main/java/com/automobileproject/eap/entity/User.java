@@ -47,7 +47,7 @@ public class User implements UserDetails {
     @Column(nullable = false, length = 50)
     private String lastName;
 
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String profileImage;
 
     @Column(nullable = false)

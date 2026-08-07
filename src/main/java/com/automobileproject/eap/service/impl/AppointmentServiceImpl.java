@@ -5,7 +5,9 @@ import com.automobileproject.eap.dto.request.SlotBasedAppointmentRequestDTO;
 import com.automobileproject.eap.dto.request.StandardAppointmentRequestDTO;
 import com.automobileproject.eap.dto.response.AppointmentResponseDTO;
 import com.automobileproject.eap.dto.response.AppointmentSlotResponseDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.entity.*;
+import com.automobileproject.eap.event.AppointmentCreatedEvent;
 import com.automobileproject.eap.exception.EntryNotFoundException;
 import com.automobileproject.eap.exception.ValidationException;
 import com.automobileproject.eap.mapper.AppointmentMapper;
@@ -15,6 +17,9 @@ import com.automobileproject.eap.service.AppointmentSlotService;
 import com.automobileproject.eap.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +43,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final AppointmentSlotService appointmentSlotService;
     private final AppointmentMapper appointmentMapper;
     private final NotificationService notificationService;
+    private final ApplicationEventPublisher publisher;
 
     private static final List<APPOINTMENT_STATUS_TYPES> ACTIVE_STATUSES = Arrays.asList(
             APPOINTMENT_STATUS_TYPES.IN_PROGRESS,
@@ -65,7 +71,10 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .shop(vehicle.getShop())
                 .build();
 
-        return appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        Appointment saved = appointmentRepo.save(appointment);
+        AppointmentResponseDTO response = appointmentMapper.toResponseDTO(saved);
+        publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), saved.getShop().getId(), customerEmail));
+        return response;
     }
 
     @Override
@@ -110,7 +119,10 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .shop(vehicle.getShop())
                 .build();
 
-        return appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        Appointment saved = appointmentRepo.save(appointment);
+        AppointmentResponseDTO response = appointmentMapper.toResponseDTO(saved);
+        publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), saved.getShop().getId(), customerEmail));
+        return response;
     }
 
     @Override
@@ -128,13 +140,45 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .shop(vehicle.getShop())
                 .build();
 
-        return appointmentMapper.toResponseDTO(appointmentRepo.save(appointment));
+        Appointment saved = appointmentRepo.save(appointment);
+        AppointmentResponseDTO response = appointmentMapper.toResponseDTO(saved);
+        publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), saved.getShop().getId(), customerEmail));
+        return response;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> getAllAppointments() {
         return mapList(appointmentRepo.findAll());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<AppointmentResponseDTO> searchAppointments(String searchText, String statusStr, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size);
+        Page<Appointment> appointmentPage;
+        long totalCount;
+
+        if ("CANCELLED_REJECTED".equalsIgnoreCase(statusStr)) {
+            appointmentPage = appointmentRepo.searchCancelledOrRejectedAppointments(searchText, pageRequest);
+            totalCount = appointmentRepo.countSearchCancelledOrRejectedAppointments(searchText);
+        } else {
+            APPOINTMENT_STATUS_TYPES statusEnum = null;
+            if (statusStr != null && !statusStr.isBlank()) {
+                try {
+                    statusEnum = APPOINTMENT_STATUS_TYPES.valueOf(statusStr);
+                } catch (IllegalArgumentException ignored) {}
+            }
+            appointmentPage = appointmentRepo.searchAppointments(searchText, statusEnum, pageRequest);
+            totalCount = appointmentRepo.countSearchAppointments(searchText, statusEnum);
+        }
+
+        List<AppointmentResponseDTO> dtoList = mapList(appointmentPage.getContent());
+
+        return PagedResponseDTO.<AppointmentResponseDTO>builder()
+                .dataCount(totalCount)
+                .dataList(dtoList)
+                .build();
     }
 
     @Override
@@ -330,10 +374,19 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new ValidationException("Only employees or shop owners can be assigned to appointments.");
         }
 
-        appointment.getAssignedEmployees().add(employee);
+        // Capture existing assigned employees prior to adding new technician
+        List<User> existingEmployees = new java.util.ArrayList<>(appointment.getAssignedEmployees());
+
+        boolean isAlreadyAssigned = existingEmployees.stream()
+                .anyMatch(e -> e.getId().equals(employee.getId()));
+
+        if (!isAlreadyAssigned) {
+            appointment.getAssignedEmployees().add(employee);
+        }
+
         Appointment saved = appointmentRepo.save(appointment);
 
-        // Notify only the assigned employee
+        // 1. Notify the newly assigned technician
         notificationService.sendToEmployee(
                 employee.getEmail(),
                 "EMPLOYEE_ASSIGNED",
@@ -341,14 +394,19 @@ public class AppointmentServiceImpl implements AppointmentService {
                 "You have been assigned to appointment for " + saved.getVehicle().getModel() + "."
         );
 
-        // Notify admins
-        notificationService.sendToAdmins(
-                saved.getShop().getId(),
-                "EMPLOYEE_ASSIGNED",
-                saved.getId().toString(),
-                employee.getFirstName() + " " + employee.getLastName() + " has been assigned to appointment for " + saved.getVehicle().getModel() + "."
-        );
+        // 2. If appointment already had assigned technicians, notify existing technicians as well
+        for (User existingEmp : existingEmployees) {
+            if (!existingEmp.getId().equals(employee.getId())) {
+                notificationService.sendToEmployee(
+                        existingEmp.getEmail(),
+                        "EMPLOYEE_ASSIGNED",
+                        saved.getId().toString(),
+                        employee.getFirstName() + " " + employee.getLastName() + " has also been assigned to appointment for " + saved.getVehicle().getModel() + "."
+                );
+            }
+        }
 
+        // Shop owner is not notified since the shop owner performs the assignment
         return appointmentMapper.toResponseDTO(saved);
     }
 
@@ -440,28 +498,13 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         appointment.setStatus(APPOINTMENT_STATUS_TYPES.CANCELLED);
         Appointment saved = appointmentRepo.save(appointment);
-        // Notify the customer
-        notificationService.sendToCustomer(
-                saved.getVehicle().getOwner().getEmail(),
-                "APPOINTMENT_CANCELLED",
-                saved.getId().toString(),
-                "Your appointment for " + saved.getVehicle().getModel() + " has been cancelled."
-        );
 
-        // Notify assigned employees
-        notificationService.sendToEmployees(
-                getAssignedEmployeeEmails(saved),
-                "APPOINTMENT_CANCELLED",
-                saved.getId().toString(),
-                "Appointment for " + saved.getVehicle().getModel() + " has been cancelled."
-        );
-
-        // Notify admins
+        // Notify only the relevant shop owner
         notificationService.sendToAdmins(
                 saved.getShop().getId(),
                 "APPOINTMENT_CANCELLED",
                 saved.getId().toString(),
-                "Appointment for " + saved.getVehicle().getModel() + " has been cancelled."
+                "Appointment for " + saved.getVehicle().getModel() + " was cancelled by " + user.getFirstName() + " " + user.getLastName() + "."
         );
 
         return appointmentMapper.toResponseDTO(saved);

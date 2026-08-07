@@ -8,12 +8,8 @@ import com.automobileproject.eap.dto.request.UserRequestDTO;
 import com.automobileproject.eap.dto.response.LoginResponseDTO;
 import com.automobileproject.eap.dto.response.ShopResponseDTO;
 import com.automobileproject.eap.dto.response.UserResponseDTO;
-import com.automobileproject.eap.entity.User;
-import com.automobileproject.eap.mapper.UserMapper;
-import com.automobileproject.eap.repo.UserRepo;
 import com.automobileproject.eap.service.ShopService;
 import com.automobileproject.eap.service.UserService;
-import com.automobileproject.eap.util.JwtUtil;
 import com.automobileproject.eap.util.StandardResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,8 +18,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -35,10 +29,6 @@ public class AuthController {
 
     private final UserService userService;
     private final ShopService shopService;
-    private final AuthenticationManager authenticationManager;
-    private final UserRepo userRepo;
-    private final UserMapper userMapper;
-    private final JwtUtil jwtUtil;
 
     @Operation(summary = "Register a new shop with owner account")
     @PostMapping("/register-shop")
@@ -69,28 +59,7 @@ public class AuthController {
     @Operation(summary = "Login and receive JWT token")
     @PostMapping("/login")
     public ResponseEntity<StandardResponseDTO> login(@Valid @RequestBody LoginRequestDTO dto) {
-        // Check email verification before authenticating
-        User user = userRepo.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new com.automobileproject.eap.exception.EntryNotFoundException(
-                        "User not found with email: " + dto.getEmail()));
-
-        if (!user.getEmailVerified()) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .body(StandardResponseDTO.builder()
-                            .code(403)
-                            .message("Please verify your email address before logging in.")
-                            .data(null)
-                            .build());
-        }
-
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword()));
-
-        String token = jwtUtil.generateAccessToken(user);
-        LoginResponseDTO loginResponse = userMapper.toLoginResponseDTO(user, token);
-
-        log.info("Login successful for: {}", user.getEmail());
+        LoginResponseDTO loginResponse = userService.login(dto);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(StandardResponseDTO.builder()

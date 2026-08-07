@@ -8,7 +8,6 @@ import com.automobileproject.eap.repo.UserRepo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -27,18 +26,15 @@ public class NotificationService {
     private final SimpMessagingTemplate messagingTemplate;
     private final ApplicationEventPublisher eventPublisher;
     private final UserRepo userRepo;
-    private final com.automobileproject.eap.repo.AppointmentRepo appointmentRepo;
 
     // ── Event listener for new appointment creation ──────────────────────────
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Async("taskExecutor")
     public void handleAppointmentCreated(AppointmentCreatedEvent event) {
-        log.info("New appointment created: {}. Notifying admins.", event.getAppointmentId());
+        log.info("New appointment created: {} for shop: {}. Notifying shop owner.", event.getAppointmentId(), event.getShopId());
         String msg = "New appointment booked by " + event.getCustomerEmail();
-        java.util.UUID shopId = appointmentRepo.findById(event.getAppointmentId())
-                .map(a -> a.getShop().getId())
-                .orElse(null);
+        java.util.UUID shopId = event.getShopId();
         if (shopId != null) {
             sendToAdmins(shopId, event.getNotificationType().name(), event.getAppointmentId().toString(), msg);
         } else {

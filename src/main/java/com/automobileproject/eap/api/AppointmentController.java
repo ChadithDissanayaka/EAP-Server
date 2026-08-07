@@ -4,9 +4,8 @@ import com.automobileproject.eap.config.OpenApiConfig;
 import com.automobileproject.eap.dto.request.*;
 import com.automobileproject.eap.dto.response.AppointmentResponseDTO;
 import com.automobileproject.eap.dto.response.AppointmentSlotResponseDTO;
-import com.automobileproject.eap.entity.APPOINTMENT_STATUS_TYPES;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.entity.SESSION_PERIOD_TYPES;
-import com.automobileproject.eap.event.AppointmentCreatedEvent;
 import com.automobileproject.eap.service.AppointmentService;
 import com.automobileproject.eap.util.StandardResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,16 +34,14 @@ import java.util.UUID;
 public class AppointmentController {
 
         private final AppointmentService appointmentService;
-        private final ApplicationEventPublisher publisher;
 
         @Operation(summary = "Book a standard service appointment (Customer only)")
         @PostMapping("/standard-service")
         @PreAuthorize("hasRole('CUSTOMER')")
         public ResponseEntity<StandardResponseDTO> createStandardAppointment(
                         @Valid @RequestBody StandardAppointmentRequestDTO dto, Authentication authentication) {
-                String email = authentication.getName();
-                AppointmentResponseDTO response = appointmentService.createStandardAppointment(dto, email);
-                publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), email));
+                AppointmentResponseDTO response = appointmentService.createStandardAppointment(dto,
+                                authentication.getName());
                 return ResponseEntity
                                 .status(HttpStatus.CREATED)
                                 .body(StandardResponseDTO.builder()
@@ -60,9 +56,8 @@ public class AppointmentController {
         @PreAuthorize("hasRole('CUSTOMER')")
         public ResponseEntity<StandardResponseDTO> createSlotBasedAppointment(
                         @Valid @RequestBody SlotBasedAppointmentRequestDTO dto, Authentication authentication) {
-                String email = authentication.getName();
-                AppointmentResponseDTO response = appointmentService.createSlotBasedAppointment(dto, email);
-                publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), email));
+                AppointmentResponseDTO response = appointmentService.createSlotBasedAppointment(dto,
+                                authentication.getName());
                 return ResponseEntity
                                 .status(HttpStatus.CREATED)
                                 .body(StandardResponseDTO.builder()
@@ -77,9 +72,8 @@ public class AppointmentController {
         @PreAuthorize("hasRole('CUSTOMER')")
         public ResponseEntity<StandardResponseDTO> createModificationRequest(
                         @Valid @RequestBody ModificationRequestDTO dto, Authentication authentication) {
-                String email = authentication.getName();
-                AppointmentResponseDTO response = appointmentService.createModificationRequest(dto, email);
-                publisher.publishEvent(new AppointmentCreatedEvent(this, response.getId(), email));
+                AppointmentResponseDTO response = appointmentService.createModificationRequest(dto,
+                                authentication.getName());
                 return ResponseEntity
                                 .status(HttpStatus.CREATED)
                                 .body(StandardResponseDTO.builder()
@@ -89,8 +83,9 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get available slots for a date and period (public)")
+        @Operation(summary = "Get available slots for a date and period")
         @GetMapping("/available-slots")
+        @PreAuthorize("hasAnyRole('CUSTOMER', 'EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAvailableSlots(
                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                         @RequestParam SESSION_PERIOD_TYPES period) {
@@ -104,8 +99,9 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get all slot templates (public)")
+        @Operation(summary = "Get all slot templates")
         @GetMapping("/slot-templates")
+        @PreAuthorize("hasAnyRole('CUSTOMER', 'EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getSlotTemplates() {
                 return ResponseEntity
                                 .status(HttpStatus.OK)
@@ -116,24 +112,25 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get all appointments, optionally filtered by status (Employee/Admin)")
+        @Operation(summary = "Get all appointments with pagination, status filter and search (Employee/shop_owner)")
         @GetMapping
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAppointments(
-                        @RequestParam(required = false) APPOINTMENT_STATUS_TYPES status) {
-                List<AppointmentResponseDTO> list = status != null
-                                ? appointmentService.getAppointmentsByStatus(status)
-                                : appointmentService.getAllAppointments();
+                        @RequestParam(defaultValue = "") String searchText,
+                        @RequestParam(required = false) String status,
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "5") int size) {
+                PagedResponseDTO<AppointmentResponseDTO> pagedAppointments = appointmentService.searchAppointments(searchText, status, page, size);
                 return ResponseEntity
                                 .status(HttpStatus.OK)
                                 .body(StandardResponseDTO.builder()
                                                 .code(200)
                                                 .message("Appointments retrieved")
-                                                .data(list)
+                                                .data(pagedAppointments)
                                                 .build());
         }
 
-        @Operation(summary = "Get all scheduled appointments (Employee/Admin)")
+        @Operation(summary = "Get all scheduled appointments (Employee/shop_owner)")
         @GetMapping("/scheduled")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getScheduledAppointments() {
@@ -146,7 +143,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get all completed appointments / service history (Employee/Admin)")
+        @Operation(summary = "Get all completed appointments / service history (Employee/shop_owner)")
         @GetMapping("/history")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAllServiceHistory() {
@@ -159,7 +156,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get employee's in-progress appointments (Employee/Admin)")
+        @Operation(summary = "Get employee's in-progress appointments (Employee/shop_owner)")
         @GetMapping("/my-inprogress")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getMyInProgressAppointments(Authentication auth) {
@@ -173,7 +170,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get employee's awaiting-parts appointments (Employee/Admin)")
+        @Operation(summary = "Get employee's awaiting-parts appointments (Employee/shop_owner)")
         @GetMapping("/my-awaiting-parts")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getMyAwaitingPartsAppointments(Authentication auth) {
@@ -187,7 +184,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get employee's completed appointments (Employee/Admin)")
+        @Operation(summary = "Get employee's completed appointments (Employee/shop_owner)")
         @GetMapping("/my-completed")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getMyCompletedAppointments(Authentication auth) {
@@ -227,7 +224,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Update appointment status (Employee/Admin)")
+        @Operation(summary = "Update appointment status (Employee/shop_owner)")
         @PutMapping("/{id}/status")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> updateStatus(
@@ -238,11 +235,12 @@ public class AppointmentController {
                                 .body(StandardResponseDTO.builder()
                                                 .code(200)
                                                 .message("Status updated")
-                                                .data(appointmentService.updateAppointmentStatus(id, dto.getStatus(), authentication.getName()))
+                                                .data(appointmentService.updateAppointmentStatus(id, dto.getStatus(),
+                                                                authentication.getName()))
                                                 .build());
         }
 
-        @Operation(summary = "Update technician notes (Employee/Admin)")
+        @Operation(summary = "Update technician notes (Employee/shop_owner)")
         @PutMapping("/{id}/notes")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> updateNotes(
@@ -257,7 +255,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Submit a quote for a modification project (Employee/Admin)")
+        @Operation(summary = "Submit a quote for a modification project (Employee/shop_owner)")
         @PostMapping("/{id}/quote")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> submitQuote(
@@ -272,7 +270,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Manually assign an employee to an appointment (Employee/Admin)")
+        @Operation(summary = "Manually assign an employee to an appointment (Employee/shop_owner)")
         @PostMapping("/{id}/assign")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> assignEmployee(
@@ -286,7 +284,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Accept a scheduled appointment (Employee/Admin)")
+        @Operation(summary = "Accept a scheduled appointment (Employee/shop_owner)")
         @PostMapping("/{id}/accept")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> acceptAppointment(
@@ -313,7 +311,7 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Reject a modification request (Employee/Admin)")
+        @Operation(summary = "Reject a modification request (Employee/shop_owner)")
         @PostMapping("/{id}/reject-request")
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> rejectModificationRequest(

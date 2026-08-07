@@ -35,16 +35,10 @@ public class SecurityConfig {
     private static final String[] PUBLIC_URLS = {
             // Auth
             "/auth/**",
+            // Public endpoints
+            "/public/**",
             // Customer portal public endpoints
             "/portal/**",
-            // Appointment public endpoints
-            "/appointments/available-slots",
-            "/appointments/slot-templates",
-            // Slot public endpoints
-            "/slots/available",
-            "/slots/available/by-period",
-            "/slots/check-availability",
-            "/slots/count",
             // Springdoc / Swagger — all variants needed for Spring Boot 3.4+
             "/v3/api-docs",
             "/v3/api-docs/**",

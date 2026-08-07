@@ -1,6 +1,7 @@
 package com.automobileproject.eap.service;
 
 import com.automobileproject.eap.dto.request.TimeLogRequestDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.dto.response.TimeLogResponseDTO;
 
 import java.util.List;
@@ -10,9 +11,9 @@ public interface TimeLogService {
 
     List<TimeLogResponseDTO> getTimeLogsByAppointmentId(UUID appointmentId);
 
-    List<TimeLogResponseDTO> getMyTimeLogs(String employeeEmail);
+    PagedResponseDTO<TimeLogResponseDTO> getMyTimeLogs(String employeeEmail, int page, int size);
 
-    List<TimeLogResponseDTO> getAllTimeLogs();
+    PagedResponseDTO<TimeLogResponseDTO> getAllTimeLogs(int page, int size);
 
     TimeLogResponseDTO createTimeLog(UUID appointmentId, TimeLogRequestDTO dto, String employeeEmail);
 }
