@@ -14,6 +14,8 @@
 
 **AutoCare OS Backend (`EAP-Server`)** is an enterprise-grade, multi-tenant B2B SaaS backend REST API designed for automotive garage and workshop management. Built with **Java 21** and **Spring Boot 3**, the system orchestrates real-time appointment scheduling, technician time tracking, multi-role access control, live support messaging, automated email notifications, and SaaS subscription handling.
 
+> 🔗 **Frontend Web Repository**: [AutoCare OS Frontend (`EAP-Client`)](https://github.com/E-J-C-Dissanayaka/EAP-Client)
+
 Designed with clean architecture principles, the backend features a stateless **JWT authentication layer**, asynchronous **STOMP WebSockets** for real-time notifications, **Cloudinary** media integration, and multi-profile environment configurations (Dev, Prod, Test).
 
 ---
