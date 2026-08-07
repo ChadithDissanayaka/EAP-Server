@@ -1,5 +1,6 @@
 package com.automobileproject.eap.service.impl;
 
+import com.automobileproject.eap.dto.request.ScheduleMeetingRequestDTO;
 import com.automobileproject.eap.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,6 +72,41 @@ public class EmailServiceImpl implements EmailService {
         } catch (Exception e) {
             log.error("Failed to send password reset email to: {}", toEmail, e);
             throw new RuntimeException("Failed to send password reset email: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void sendScheduleMeetingEmail(ScheduleMeetingRequestDTO dto) {
+        log.info("Processing public meeting request from: {} ({}) for date/time: {}",
+                dto.getName(), dto.getEmail(), dto.getPreferredDateTime());
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(fromEmail != null && !fromEmail.isBlank() ? fromEmail : "admin@autocare-os.com");
+            message.setSubject("🔔 New Workshop Demo / Meeting Request: " + dto.getName());
+
+            String emailBody = String.format(
+                "Hello AutoCare OS SaaS Admin,\n\n" +
+                "A new meeting request has been submitted from the public landing page:\n\n" +
+                "• Full Name: %s\n" +
+                "• Contact Email: %s\n" +
+                "• Phone Number: %s\n" +
+                "• Preferred Meeting Date & Time: %s\n" +
+                "• Notes / Requirements: %s\n\n" +
+                "Please reach out to this prospective workshop owner to confirm the meeting slot.\n\n" +
+                "Best regards,\nAutoCare OS SaaS Platform",
+                dto.getName(),
+                dto.getEmail(),
+                dto.getPhoneNumber(),
+                dto.getPreferredDateTime(),
+                dto.getMessage() != null && !dto.getMessage().isBlank() ? dto.getMessage() : "None provided"
+            );
+
+            message.setText(emailBody);
+            mailSender.send(message);
+            log.info("Schedule meeting email sent successfully to SaaS Admin for: {}", dto.getEmail());
+        } catch (Exception e) {
+            log.error("Failed to dispatch meeting email to mail server (request logged): {}", e.getMessage(), e);
         }
     }
 }

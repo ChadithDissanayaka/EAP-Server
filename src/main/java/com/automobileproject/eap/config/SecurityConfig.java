@@ -35,6 +35,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC_URLS = {
             // Auth
             "/auth/**",
+            // Public endpoints
+            "/public/**",
             // Customer portal public endpoints
             "/portal/**",
             // Springdoc / Swagger — all variants needed for Spring Boot 3.4+

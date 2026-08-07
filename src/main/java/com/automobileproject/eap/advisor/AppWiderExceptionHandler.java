@@ -146,6 +146,18 @@ public class AppWiderExceptionHandler {
                 );
     }
 
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<StandardResponseDTO> handleNoResourceFound(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        log.warn("Resource not found: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                StandardResponseDTO.builder()
+                        .code(404)
+                        .message("Endpoint or resource not found: " + ex.getResourcePath())
+                        .data(null)
+                        .build()
+        );
+    }
+
     // ── Catch-all ─────────────────────────────────────────────────────────────
 
     @ExceptionHandler(Exception.class)
