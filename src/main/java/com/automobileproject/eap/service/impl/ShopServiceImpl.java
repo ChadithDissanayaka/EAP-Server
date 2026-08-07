@@ -149,6 +149,32 @@ public class ShopServiceImpl implements ShopService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<ShopResponseDTO> searchShops(String searchText, String status, int page, int size) {
+        String text = (searchText != null && !searchText.isBlank()) ? searchText.trim() : "";
+        String statusStr = (status != null && !status.isBlank()) ? status.trim() : "";
+        SHOP_STATUS_TYPES statusType = null;
+        if (!statusStr.isEmpty()) {
+            try {
+                statusType = SHOP_STATUS_TYPES.valueOf(statusStr.toUpperCase());
+            } catch (Exception ignored) {}
+        }
+
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("createdAt").descending());
+        org.springframework.data.domain.Page<Shop> shopPage = shopRepo.searchShops(text, statusStr, statusType, pageable);
+        long count = shopRepo.countSearchShops(text, statusStr, statusType);
+
+        List<ShopResponseDTO> dtoList = shopPage.getContent().stream()
+                .map(shopMapper::toResponseDTO)
+                .toList();
+
+        return PagedResponseDTO.<ShopResponseDTO>builder()
+                .dataList(dtoList)
+                .dataCount(count)
+                .build();
+    }
+
     private final NotificationService notificationService;
 
     @Override

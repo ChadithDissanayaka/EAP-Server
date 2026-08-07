@@ -2,6 +2,7 @@ package com.automobileproject.eap.service.impl;
 
 import com.automobileproject.eap.dto.request.SubscriptionRequestCreateDTO;
 import com.automobileproject.eap.dto.request.SubscriptionRequestReviewDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.dto.response.SubscriptionRequestResponseDTO;
 import com.automobileproject.eap.entity.Shop;
 import com.automobileproject.eap.entity.SubscriptionRequest;
@@ -79,6 +80,24 @@ public class SubscriptionRequestServiceImpl implements SubscriptionRequestServic
                 .stream()
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<SubscriptionRequestResponseDTO> searchSubscriptionRequests(String searchText, int page, int size) {
+        String text = (searchText != null && !searchText.isBlank()) ? searchText.trim() : "";
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("createdAt").descending());
+        org.springframework.data.domain.Page<SubscriptionRequest> reqPage = requestRepo.searchSubscriptionRequests(text, pageable);
+        long count = requestRepo.countSearchSubscriptionRequests(text);
+
+        List<SubscriptionRequestResponseDTO> dtoList = reqPage.getContent().stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+
+        return PagedResponseDTO.<SubscriptionRequestResponseDTO>builder()
+                .dataList(dtoList)
+                .dataCount(count)
+                .build();
     }
 
     @Override

@@ -4,7 +4,7 @@ import com.automobileproject.eap.config.OpenApiConfig;
 import com.automobileproject.eap.dto.request.*;
 import com.automobileproject.eap.dto.response.AppointmentResponseDTO;
 import com.automobileproject.eap.dto.response.AppointmentSlotResponseDTO;
-import com.automobileproject.eap.entity.APPOINTMENT_STATUS_TYPES;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.entity.SESSION_PERIOD_TYPES;
 import com.automobileproject.eap.service.AppointmentService;
 import com.automobileproject.eap.util.StandardResponseDTO;
@@ -112,20 +112,21 @@ public class AppointmentController {
                                                 .build());
         }
 
-        @Operation(summary = "Get all appointments, optionally filtered by status (Employee/shop_owner)")
+        @Operation(summary = "Get all appointments with pagination, status filter and search (Employee/shop_owner)")
         @GetMapping
         @PreAuthorize("hasAnyRole('EMPLOYEE', 'SHOP_OWNER')")
         public ResponseEntity<StandardResponseDTO> getAppointments(
-                        @RequestParam(required = false) APPOINTMENT_STATUS_TYPES status) {
-                List<AppointmentResponseDTO> list = status != null
-                                ? appointmentService.getAppointmentsByStatus(status)
-                                : appointmentService.getAllAppointments();
+                        @RequestParam(defaultValue = "") String searchText,
+                        @RequestParam(required = false) String status,
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "5") int size) {
+                PagedResponseDTO<AppointmentResponseDTO> pagedAppointments = appointmentService.searchAppointments(searchText, status, page, size);
                 return ResponseEntity
                                 .status(HttpStatus.OK)
                                 .body(StandardResponseDTO.builder()
                                                 .code(200)
                                                 .message("Appointments retrieved")
-                                                .data(list)
+                                                .data(pagedAppointments)
                                                 .build());
         }
 

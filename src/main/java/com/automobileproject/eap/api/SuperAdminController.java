@@ -1,6 +1,7 @@
 package com.automobileproject.eap.api;
 
 import com.automobileproject.eap.dto.request.SubscriptionRequestReviewDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.dto.response.ShopResponseDTO;
 import com.automobileproject.eap.dto.response.SubscriptionRequestResponseDTO;
 import com.automobileproject.eap.dto.response.SuperAdminStatsResponseDTO;
@@ -16,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -29,13 +29,14 @@ public class SuperAdminController {
     private final ShopService shopService;
     private final SubscriptionRequestService subscriptionRequestService;
 
-    @Operation(summary = "Get all shops")
+    @Operation(summary = "Get all shops with pagination and search")
     @GetMapping("/shops")
     public ResponseEntity<StandardResponseDTO> getAllShops(
-            @RequestParam(required = false) String status) {
-        List<ShopResponseDTO> shops = (status != null && !status.isBlank())
-                ? shopService.getShopsByStatus(status)
-                : shopService.getAllShops();
+            @RequestParam(defaultValue = "") String searchText,
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "3") int size) {
+        PagedResponseDTO<ShopResponseDTO> shops = shopService.searchShops(searchText, status, page, size);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(StandardResponseDTO.builder()
@@ -139,10 +140,13 @@ public class SuperAdminController {
 
     // ── Subscription Change Requests Management ──────────────────────────────
 
-    @Operation(summary = "Get all shop subscription change requests")
+    @Operation(summary = "Get all shop subscription change requests with pagination and search")
     @GetMapping("/subscription-requests")
-    public ResponseEntity<StandardResponseDTO> getAllSubscriptionRequests() {
-        List<SubscriptionRequestResponseDTO> requests = subscriptionRequestService.getAllRequests();
+    public ResponseEntity<StandardResponseDTO> getAllSubscriptionRequests(
+            @RequestParam(defaultValue = "") String searchText,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "3") int size) {
+        PagedResponseDTO<SubscriptionRequestResponseDTO> requests = subscriptionRequestService.searchSubscriptionRequests(searchText, page, size);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(StandardResponseDTO.builder()

@@ -5,6 +5,7 @@ import com.automobileproject.eap.dto.request.SlotBasedAppointmentRequestDTO;
 import com.automobileproject.eap.dto.request.StandardAppointmentRequestDTO;
 import com.automobileproject.eap.dto.response.AppointmentResponseDTO;
 import com.automobileproject.eap.dto.response.AppointmentSlotResponseDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.entity.*;
 import com.automobileproject.eap.event.AppointmentCreatedEvent;
 import com.automobileproject.eap.exception.EntryNotFoundException;
@@ -17,6 +18,8 @@ import com.automobileproject.eap.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -147,6 +150,35 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> getAllAppointments() {
         return mapList(appointmentRepo.findAll());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponseDTO<AppointmentResponseDTO> searchAppointments(String searchText, String statusStr, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size);
+        Page<Appointment> appointmentPage;
+        long totalCount;
+
+        if ("CANCELLED_REJECTED".equalsIgnoreCase(statusStr)) {
+            appointmentPage = appointmentRepo.searchCancelledOrRejectedAppointments(searchText, pageRequest);
+            totalCount = appointmentRepo.countSearchCancelledOrRejectedAppointments(searchText);
+        } else {
+            APPOINTMENT_STATUS_TYPES statusEnum = null;
+            if (statusStr != null && !statusStr.isBlank()) {
+                try {
+                    statusEnum = APPOINTMENT_STATUS_TYPES.valueOf(statusStr);
+                } catch (IllegalArgumentException ignored) {}
+            }
+            appointmentPage = appointmentRepo.searchAppointments(searchText, statusEnum, pageRequest);
+            totalCount = appointmentRepo.countSearchAppointments(searchText, statusEnum);
+        }
+
+        List<AppointmentResponseDTO> dtoList = mapList(appointmentPage.getContent());
+
+        return PagedResponseDTO.<AppointmentResponseDTO>builder()
+                .dataCount(totalCount)
+                .dataList(dtoList)
+                .build();
     }
 
     @Override

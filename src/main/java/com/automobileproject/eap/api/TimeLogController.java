@@ -2,6 +2,7 @@ package com.automobileproject.eap.api;
 
 import com.automobileproject.eap.config.OpenApiConfig;
 import com.automobileproject.eap.dto.request.TimeLogRequestDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.dto.response.TimeLogResponseDTO;
 import com.automobileproject.eap.service.TimeLogService;
 import com.automobileproject.eap.util.StandardResponseDTO;
@@ -31,8 +32,11 @@ public class TimeLogController {
         @Operation(summary = "Get the logged-in employee's own time logs (Employee only)")
         @GetMapping("/my-logs")
         @PreAuthorize("hasRole('EMPLOYEE')")
-        public ResponseEntity<StandardResponseDTO> getMyTimeLogs(Authentication auth) {
-                List<TimeLogResponseDTO> logs = timeLogService.getMyTimeLogs(auth.getName());
+        public ResponseEntity<StandardResponseDTO> getMyTimeLogs(
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "5") int size,
+                        Authentication auth) {
+                PagedResponseDTO<TimeLogResponseDTO> logs = timeLogService.getMyTimeLogs(auth.getName(), page, size);
                 return ResponseEntity
                                 .status(HttpStatus.OK)
                                 .body(StandardResponseDTO.builder()
@@ -45,8 +49,10 @@ public class TimeLogController {
         @Operation(summary = "Get all time logs across all employees (shop_owner only)")
         @GetMapping("/all")
         @PreAuthorize("hasRole('SHOP_OWNER')")
-        public ResponseEntity<StandardResponseDTO> getAllTimeLogs() {
-                List<TimeLogResponseDTO> logs = timeLogService.getAllTimeLogs();
+        public ResponseEntity<StandardResponseDTO> getAllTimeLogs(
+                        @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(defaultValue = "5") int size) {
+                PagedResponseDTO<TimeLogResponseDTO> logs = timeLogService.getAllTimeLogs(page, size);
                 return ResponseEntity
                                 .status(HttpStatus.OK)
                                 .body(StandardResponseDTO.builder()

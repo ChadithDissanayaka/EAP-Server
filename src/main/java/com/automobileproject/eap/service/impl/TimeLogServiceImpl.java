@@ -1,6 +1,7 @@
 package com.automobileproject.eap.service.impl;
 
 import com.automobileproject.eap.dto.request.TimeLogRequestDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.dto.response.TimeLogResponseDTO;
 import com.automobileproject.eap.entity.Appointment;
 import com.automobileproject.eap.entity.TimeLog;
@@ -14,6 +15,8 @@ import com.automobileproject.eap.repo.UserRepo;
 import com.automobileproject.eap.service.TimeLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,21 +46,35 @@ public class TimeLogServiceImpl implements TimeLogService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TimeLogResponseDTO> getMyTimeLogs(String employeeEmail) {
+    public PagedResponseDTO<TimeLogResponseDTO> getMyTimeLogs(String employeeEmail, int page, int size) {
         User employee = findUserByEmail(employeeEmail);
-        return timeLogRepo.findByEmployeeIdWithRelations(employee.getId())
-                .stream()
+        Page<TimeLog> logPage = timeLogRepo.findByEmployeeIdWithRelations(employee.getId(), PageRequest.of(page, size));
+        long totalCount = timeLogRepo.countByEmployeeId(employee.getId());
+
+        List<TimeLogResponseDTO> dtoList = logPage.getContent().stream()
                 .map(timeLogMapper::toResponseDTO)
                 .collect(Collectors.toList());
+
+        return PagedResponseDTO.<TimeLogResponseDTO>builder()
+                .dataCount(totalCount)
+                .dataList(dtoList)
+                .build();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<TimeLogResponseDTO> getAllTimeLogs() {
-        return timeLogRepo.findAllWithRelations()
-                .stream()
+    public PagedResponseDTO<TimeLogResponseDTO> getAllTimeLogs(int page, int size) {
+        Page<TimeLog> logPage = timeLogRepo.findAllWithRelations(PageRequest.of(page, size));
+        long totalCount = timeLogRepo.countAllLogs();
+
+        List<TimeLogResponseDTO> dtoList = logPage.getContent().stream()
                 .map(timeLogMapper::toResponseDTO)
                 .collect(Collectors.toList());
+
+        return PagedResponseDTO.<TimeLogResponseDTO>builder()
+                .dataCount(totalCount)
+                .dataList(dtoList)
+                .build();
     }
 
     @Override

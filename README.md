@@ -14,7 +14,7 @@
 
 **AutoCare OS Backend (`EAP-Server`)** is an enterprise-grade, multi-tenant B2B SaaS backend REST API designed for automotive garage and workshop management. Built with **Java 21** and **Spring Boot 3**, the system orchestrates real-time appointment scheduling, technician time tracking, multi-role access control, live support messaging, automated email notifications, and SaaS subscription handling.
 
-> 🔗 **Frontend Web Repository**: [AutoCare OS Frontend (`EAP-Client`)](https://github.com/E-J-C-Dissanayaka/EAP-Client)
+> 🔗 **Frontend Web Repository**: [AutoCare OS Frontend (`EAP-Client`)](https://github.com/ChadithDissanayaka/EAP-Client.git)
 
 Designed with clean architecture principles, the backend features a stateless **JWT authentication layer**, asynchronous **STOMP WebSockets** for real-time notifications, **Cloudinary** media integration, and multi-profile environment configurations (Dev, Prod, Test).
 
@@ -161,6 +161,7 @@ Once the application is running, access the interactive OpenAPI documentation:
 
 Designed & Developed by **E.J.C. Dissanayaka**  
 *Full-Stack Software Engineer | Enterprise Java & Angular Specialist*  
-- **GitHub**: [https://github.com/E-J-C-Dissanayaka](https://github.com/E-J-C-Dissanayaka)  
-- **LinkedIn**: [https://linkedin.com/in/ejcdissanayaka](https://linkedin.com/in/ejcdissanayaka)  
-- **Email**: chadith000@gmail.com
+- **GitHub**: [https://github.com/ChadithDissanayaka](https://github.com/ChadithDissanayaka)  
+- **LinkedIn**: [www.linkedin.com/in/e-j-chadith-dissanayaka](https://www.linkedin.com/in/e-j-chadith-dissanayaka)  
+- **Portfolio**: [https://chadith.vercel.app/](https://chadith.vercel.app/)  
+- **Email**: chadithdissanayaka@gmail.com

@@ -19,6 +19,8 @@ public interface ShopService {
 
     List<ShopResponseDTO> getAllShops();
 
+    PagedResponseDTO<ShopResponseDTO> searchShops(String searchText, String status, int page, int size);
+
     List<ShopResponseDTO> getShopsByStatus(String status);
 
     ShopResponseDTO approveShop(UUID shopId);

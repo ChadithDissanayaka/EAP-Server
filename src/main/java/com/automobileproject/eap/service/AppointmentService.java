@@ -5,6 +5,7 @@ import com.automobileproject.eap.dto.request.SlotBasedAppointmentRequestDTO;
 import com.automobileproject.eap.dto.request.StandardAppointmentRequestDTO;
 import com.automobileproject.eap.dto.response.AppointmentResponseDTO;
 import com.automobileproject.eap.dto.response.AppointmentSlotResponseDTO;
+import com.automobileproject.eap.dto.response.PagedResponseDTO;
 import com.automobileproject.eap.entity.APPOINTMENT_STATUS_TYPES;
 import com.automobileproject.eap.entity.SESSION_PERIOD_TYPES;
 
@@ -21,6 +22,8 @@ public interface AppointmentService {
     AppointmentResponseDTO createModificationRequest(ModificationRequestDTO dto, String customerEmail);
 
     List<AppointmentResponseDTO> getAllAppointments();
+
+    PagedResponseDTO<AppointmentResponseDTO> searchAppointments(String searchText, String statusStr, int page, int size);
 
     List<AppointmentResponseDTO> getAppointmentsByStatus(APPOINTMENT_STATUS_TYPES status);
 

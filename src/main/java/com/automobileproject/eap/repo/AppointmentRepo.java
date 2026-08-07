@@ -4,6 +4,8 @@ import com.automobileproject.eap.entity.APPOINTMENT_STATUS_TYPES;
 import com.automobileproject.eap.entity.Appointment;
 import com.automobileproject.eap.entity.SESSION_PERIOD_TYPES;
 import com.automobileproject.eap.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,6 +55,78 @@ public interface AppointmentRepo extends JpaRepository<Appointment, UUID> {
     List<Appointment> findByAppointmentDateAndSessionPeriod(
             @Param("date") LocalDate date,
             @Param("period") SESSION_PERIOD_TYPES period
+    );
+
+    // ── Pagination & Search Queries ──────────────────────────────────────
+
+    @Query("SELECT DISTINCT a FROM Appointment a " +
+            "LEFT JOIN FETCH a.vehicle v " +
+            "LEFT JOIN FETCH v.owner u " +
+            "LEFT JOIN a.services s " +
+            "WHERE (:searchText IS NULL OR :searchText = '' OR " +
+            "       LOWER(v.model) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(v.licensePlate) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.firstName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.lastName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(s.name) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(a.customerNotes) LIKE LOWER(CONCAT('%', :searchText, '%'))) " +
+            "AND (:status IS NULL OR a.status = :status) " +
+            "ORDER BY a.updatedAt DESC, a.createdAt DESC")
+    Page<Appointment> searchAppointments(
+            @Param("searchText") String searchText,
+            @Param("status") APPOINTMENT_STATUS_TYPES status,
+            Pageable pageable
+    );
+
+    @Query("SELECT COUNT(DISTINCT a) FROM Appointment a " +
+            "LEFT JOIN a.vehicle v " +
+            "LEFT JOIN v.owner u " +
+            "LEFT JOIN a.services s " +
+            "WHERE (:searchText IS NULL OR :searchText = '' OR " +
+            "       LOWER(v.model) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(v.licensePlate) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.firstName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.lastName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(s.name) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(a.customerNotes) LIKE LOWER(CONCAT('%', :searchText, '%'))) " +
+            "AND (:status IS NULL OR a.status = :status)")
+    long countSearchAppointments(
+            @Param("searchText") String searchText,
+            @Param("status") APPOINTMENT_STATUS_TYPES status
+    );
+
+    @Query("SELECT DISTINCT a FROM Appointment a " +
+            "LEFT JOIN FETCH a.vehicle v " +
+            "LEFT JOIN FETCH v.owner u " +
+            "LEFT JOIN a.services s " +
+            "WHERE (:searchText IS NULL OR :searchText = '' OR " +
+            "       LOWER(v.model) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(v.licensePlate) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.firstName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.lastName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(s.name) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(a.customerNotes) LIKE LOWER(CONCAT('%', :searchText, '%'))) " +
+            "AND (a.status = 'CANCELLED' OR a.status = 'REJECTED') " +
+            "ORDER BY a.updatedAt DESC, a.createdAt DESC")
+    Page<Appointment> searchCancelledOrRejectedAppointments(
+            @Param("searchText") String searchText,
+            Pageable pageable
+    );
+
+    @Query("SELECT COUNT(DISTINCT a) FROM Appointment a " +
+            "LEFT JOIN a.vehicle v " +
+            "LEFT JOIN v.owner u " +
+            "LEFT JOIN a.services s " +
+            "WHERE (:searchText IS NULL OR :searchText = '' OR " +
+            "       LOWER(v.model) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(v.licensePlate) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.firstName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(u.lastName) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(s.name) LIKE LOWER(CONCAT('%', :searchText, '%')) OR " +
+            "       LOWER(a.customerNotes) LIKE LOWER(CONCAT('%', :searchText, '%'))) " +
+            "AND (a.status = 'CANCELLED' OR a.status = 'REJECTED')")
+    long countSearchCancelledOrRejectedAppointments(
+            @Param("searchText") String searchText
     );
 
     // ── Earnings Queries ───────────────────────────────────────────────────
