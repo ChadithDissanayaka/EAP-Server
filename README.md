@@ -165,3 +165,6 @@ Designed & Developed by **E.J.C. Dissanayaka**
 - **LinkedIn**: [www.linkedin.com/in/e-j-chadith-dissanayaka](https://www.linkedin.com/in/e-j-chadith-dissanayaka)  
 - **Portfolio**: [https://chadith.vercel.app/](https://chadith.vercel.app/)  
 - **Email**: chadithdissanayaka@gmail.com
+
+## 📄 License
+This project is licensed under the MIT License — feel free to use it for educational purposes or portfolio showcases!
